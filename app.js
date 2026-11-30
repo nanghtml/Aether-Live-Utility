@@ -764,3 +764,111 @@ window.stopScanner = stopScanner;
 window.copyText = copyText;
 window.updateRandomCount = updateRandomCount;
 window.pickRandom = pickRandom;
+
+/* ==========================================
+   AETHER FIX PATCH
+   Navigation + Dark Mode
+   ========================================== */
+
+// FIX TOOL NAVIGATION
+window.openTool = function (toolId) {
+  const home = document.getElementById("home-menu");
+  const backBar = document.getElementById("tool-back-bar");
+
+  // Hide home
+  if (home) home.classList.add("hidden");
+
+  // Hide all tools
+  document.querySelectorAll(".tab-content").forEach((tab) => {
+    tab.classList.add("hidden");
+  });
+
+  // Show selected tool
+  const tool = document.getElementById("tab-" + toolId);
+
+  if (tool) {
+    tool.classList.remove("hidden");
+
+    if (backBar) backBar.classList.remove("hidden");
+
+    tool.scrollIntoView({
+      behavior: "smooth",
+      block: "start"
+    });
+  } else {
+    console.error("Aether: Tool not found:", "tab-" + toolId);
+    alert("Tool not found: " + toolId);
+  }
+};
+
+// FIX GO HOME
+window.goHome = function () {
+  document.querySelectorAll(".tab-content").forEach((tab) => {
+    tab.classList.add("hidden");
+  });
+
+  const home = document.getElementById("home-menu");
+  const backBar = document.getElementById("tool-back-bar");
+
+  if (home) home.classList.remove("hidden");
+  if (backBar) backBar.classList.add("hidden");
+
+  window.scrollTo({
+    top: 0,
+    behavior: "smooth"
+  });
+};
+
+// FIX DARK MODE
+window.toggleTheme = function () {
+  const html = document.documentElement;
+
+  html.classList.toggle("dark");
+
+  const isDark = html.classList.contains("dark");
+
+  document.body.classList.toggle("light-theme", !isDark);
+
+  localStorage.setItem(
+    "aether-theme",
+    isDark ? "dark" : "light"
+  );
+
+  const icon = document.getElementById("theme-icon");
+
+  if (icon) {
+    icon.setAttribute(
+      "data-lucide",
+      isDark ? "moon" : "sun"
+    );
+
+    if (window.lucide) {
+      window.lucide.createIcons();
+    }
+  }
+};
+
+// RESTORE THEME
+(function () {
+  const savedTheme = localStorage.getItem("aether-theme");
+
+  const isDark = savedTheme !== "light";
+
+  document.documentElement.classList.toggle("dark", isDark);
+  document.body.classList.toggle("light-theme", !isDark);
+})();
+
+// ENSURE HOME IS VISIBLE
+document.addEventListener("DOMContentLoaded", function () {
+  const home = document.getElementById("home-menu");
+  const backBar = document.getElementById("tool-back-bar");
+
+  document.querySelectorAll(".tab-content").forEach((tab) => {
+    tab.classList.add("hidden");
+  });
+
+  if (home) home.classList.remove("hidden");
+  if (backBar) backBar.classList.add("hidden");
+
+  console.log("Aether navigation fixed successfully.");
+});

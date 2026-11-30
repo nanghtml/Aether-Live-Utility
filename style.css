@@ -427,3 +427,60 @@ footer {
     max-width: 100%;
   }
 }
+
+/* ==========================================
+   AETHER VISUAL FIX
+   ========================================== */
+
+html.dark body {
+  background:
+    radial-gradient(circle at 10% 0%, rgba(124,92,255,.13), transparent 35%),
+    radial-gradient(circle at 90% 10%, rgba(0,212,255,.08), transparent 30%),
+    #080d18 !important;
+  color: #f4f6ff !important;
+}
+
+html.dark body.text-slate-800 {
+  color: #f4f6ff !important;
+}
+
+html.dark header {
+  background: rgba(8,13,24,.92) !important;
+  border-color: rgba(255,255,255,.08) !important;
+}
+
+html.dark .aether-panel {
+  background: rgba(17,29,48,.92);
+  border: 1px solid rgba(255,255,255,.09);
+  color: #f4f6ff;
+}
+
+html.dark .tab-content {
+  color: #f4f6ff;
+}
+
+html:not(.dark) body {
+  background: #f3f6fc !important;
+  color: #182238 !important;
+}
+
+html:not(.dark) header {
+  background: rgba(255,255,255,.95) !important;
+}
+
+.tab-content.hidden,
+#home-menu.hidden,
+#tool-back-bar.hidden {
+  display: none !important;
+}
+
+.aether-card {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  transition: transform .2s ease, border-color .2s ease;
+}
+
+.aether-card:active {
+  transform: scale(.98);
+}

@@ -1,0 +1,507 @@
+
+<!DOCTYPE html>
+<html lang="km" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#eef2ff">
+    <title>Aether Toolbox - Live Utility Web App</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class'
+        };
+    </script>
+
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- QR Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+    <!-- Main CSS -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body class="text-slate-800 dark:text-slate-100 antialiased min-h-screen flex flex-col">
+
+    <!-- HEADER -->
+    <header class="sticky top-0 z-30 bg-white/75 dark:bg-slate-950/75 backdrop-blur-2xl border-b border-white/70 dark:border-slate-800/80 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-row items-center justify-between gap-2">
+
+            <div onclick="goHome()" class="flex flex-row items-center gap-3 cursor-pointer min-w-0 group">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 via-violet-600 to-cyan-400 text-white flex items-center justify-center shrink-0 shadow-lg shadow-indigo-500/25 group-hover:scale-105 transition">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+
+                <div class="min-w-0">
+                    <h1 id="app-title" class="text-sm sm:text-base font-bold truncate tracking-tight">ប្រអប់ឧបករណ៍ឆ្លាតវៃ</h1>
+                    <p id="app-subtitle" class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Aether Live Utility • ឥតគិតថ្លៃ</p>
+                </div>
+            </div>
+
+            <div class="flex flex-row items-center gap-1.5 sm:gap-2 shrink-0">
+                <button type="button" onclick="toggleLanguage()" id="btn-lang" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white/80 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-700 shadow-xs transition">EN</button>
+
+                <button type="button" onclick="toggleTheme()" id="btn-theme" class="p-2 rounded-xl bg-white/80 dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700 hover:bg-white dark:hover:bg-slate-700 shadow-xs transition">
+                    <i data-lucide="moon" id="theme-icon" class="w-4 h-4"></i>
+                </button>
+
+                <button type="button" onclick="openTool('about')" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-indigo-500/15 to-cyan-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25 hover:from-indigo-500/25 hover:to-cyan-500/25 transition">
+                    <span id="lbl-about-btn">អំពីយើង</span>
+                </button>
+
+                <button type="button" onclick="goHome()" id="btn-home-top" class="hidden px-3 py-1.5 rounded-xl text-xs font-semibold bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25 hover:opacity-95 transition">
+                    <span id="lbl-home-top">ទំព័រដើម</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- TOAST -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-24 opacity-0 transition-all duration-300 bg-slate-900 dark:bg-indigo-600 text-white px-4 py-3 rounded-2xl shadow-xl pointer-events-none">
+        <span id="toast-msg" class="text-xs sm:text-sm font-medium">បានចម្លងរួចរាល់!</span>
+    </div>
+
+    <!-- MAIN -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- HOME -->
+        <section id="home-menu" class="space-y-6">
+
+            <div class="aether-panel rounded-3xl p-6 sm:p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <div class="inline-flex flex-row items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 mb-2.5">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500 live-dot"></span>
+                        <span id="live-clock">LIVE</span>
+                    </div>
+
+                    <h2 id="hero-title" class="text-xl sm:text-2xl font-bold tracking-tight">ជ្រើសរើសមុខងារដែលអ្នកចង់ប្រើ</h2>
+                    <p id="hero-desc" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">រៀបចំតាមលំដាប់ពីឆ្វេងទៅស្តាំ ងាយស្រួលប្រើប្រាស់ ឥតគិតថ្លៃ</p>
+                </div>
+
+                <div class="hidden sm:flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-xs font-semibold text-indigo-700 dark:text-indigo-300 shrink-0">
+                    <i data-lucide="layers" class="w-4 h-4"></i>
+                    <span>7 Tools Ready</span>
+                </div>
+            </div>
+
+            <!-- TOOL CARDS -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+
+                <div onclick="openTool('video')" class="aether-panel aether-card rounded-3xl p-5 cursor-pointer flex flex-row items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-500 to-pink-600 text-white flex items-center justify-center shrink-0 shadow-lg shadow-rose-500/25">
+                        <i data-lucide="download" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <h3 id="card-video-title" class="font-bold truncate">ទាញយកវីដេអូ</h3>
+                        <p id="card-video-desc" class="text-xs text-slate-500 dark:text-slate-400 truncate">MP4 / MP3</p>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                </div>
+
+                <div onclick="openTool('fonts')" class="aether-panel aether-card rounded-3xl p-5 cursor-pointer flex flex-row items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-violet-500 to-purple-600 text-white flex items-center justify-center shrink-0 shadow-lg shadow-violet-500/25">
+                        <i data-lucide="type" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <h3 id="card-fonts-title" class="font-bold truncate">បង្កើតអក្សរស្អាតៗ</h3>
+                        <p id="card-fonts-desc" class="text-xs text-slate-500 dark:text-slate-400 truncate">English Styles</p>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                </div>
+
+                <div onclick="openTool('zodiac')" class="aether-panel aether-card rounded-3xl p-5 cursor-pointer flex flex-row items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-blue-600 text-white flex items-center justify-center shrink-0 shadow-lg shadow-indigo-500/25">
+                        <i data-lucide="moon-star" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <h3 id="card-zodiac-title" class="font-bold truncate">តារានិករ & គណនាអាយុ</h3>
+                        <p id="card-zodiac-desc" class="text-xs text-slate-500 dark:text-slate-400 truncate">12 Zodiac & Age</p>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                </div>
+
+                <div onclick="openTool('currency')" class="aether-panel aether-card rounded-3xl p-5 cursor-pointer flex flex-row items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shrink-0 shadow-lg shadow-emerald-500/25">
+                        <i data-lucide="banknote" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <h3 id="card-curr-title" class="font-bold truncate">គណនាលុយ (Live)</h3>
+                        <p id="card-curr-desc" class="text-xs text-slate-500 dark:text-slate-400 truncate">KHR / USD / THB...</p>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                </div>
+
+                <div onclick="openTool('metals')" class="aether-panel aether-card rounded-3xl p-5 cursor-pointer flex flex-row items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-yellow-600 text-white flex items-center justify-center shrink-0 shadow-lg shadow-amber-500/25">
+                        <i data-lucide="coins" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <h3 id="card-metals-title" class="font-bold truncate">ហាងឆេងមាស ប្រាក់ (Live)</h3>
+                        <p id="card-metals-desc" class="text-xs text-slate-500 dark:text-slate-400 truncate">Gold / Silver / Platinum</p>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                </div>
+
+                <div onclick="openTool('qr')" class="aether-panel aether-card rounded-3xl p-5 cursor-pointer flex flex-row items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-500 to-cyan-600 text-white flex items-center justify-center shrink-0 shadow-lg shadow-sky-500/25">
+                        <i data-lucide="qr-code" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <h3 id="card-qr-title" class="font-bold truncate">ស្កេន / បង្កើត QR</h3>
+                        <p id="card-qr-desc" class="text-xs text-slate-500 dark:text-slate-400 truncate">Generate & Scan</p>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                </div>
+
+                <div onclick="openTool('random')" class="aether-panel aether-card rounded-3xl p-5 cursor-pointer flex flex-row items-center gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-orange-500 to-red-500 text-white flex items-center justify-center shrink-0 shadow-lg shadow-orange-500/25">
+                        <i data-lucide="dices" class="w-5 h-5"></i>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <h3 id="card-random-title" class="font-bold truncate">ជ្រើសរើសចៃដន្យ</h3>
+                        <p id="card-random-desc" class="text-xs text-slate-500 dark:text-slate-400 truncate">Random Picker</p>
+                    </div>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                </div>
+
+            </div>
+
+            <!-- ADMIN BAR -->
+            <div class="aether-panel rounded-2xl px-4 py-3 flex flex-row flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <button type="button" onclick="openTool('about')" class="font-semibold text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition">អំពីកម្មវិធី & Admin</button>
+
+                <div class="flex flex-row items-center gap-3">
+                    <a href="https://www.facebook.com/samnanghunreal/" target="_blank" rel="noopener noreferrer">Facebook</a>
+                    <a href="https://t.me/hunsamnang" target="_blank" rel="noopener noreferrer">Telegram</a>
+                    <a href="https://wa.me/qr/H35HQISESRRLB1" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                </div>
+            </div>
+        </section>
+
+        <!-- BACK BAR -->
+        <div id="tool-back-bar" class="hidden mb-5">
+            <button type="button" onclick="goHome()" class="aether-panel inline-flex flex-row items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold hover:border-indigo-500/50 transition">
+                <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                <span id="lbl-back-home">ត្រឡប់ទៅទំព័រដើម</span>
+            </button>
+        </div>
+
+        <!-- 1. VIDEO DOWNLOADER -->
+        <section id="tab-video" class="tab-content hidden">
+            <div class="aether-panel rounded-3xl p-6 space-y-4">
+                <h2 class="text-lg font-bold">ទាញយកវីដេអូ</h2>
+
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <input type="url" id="video-url" placeholder="បិទភ្ជាប់ Link វីដេអូ..." class="flex-grow px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm outline-none focus:border-rose-500">
+
+                    <button type="button" onclick="processVideoLink()" class="px-6 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition">ត្រួតពិនិត្យ</button>
+                </div>
+
+                <div id="video-result" class="hidden p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-row items-center justify-between gap-3">
+                    <span id="video-title" class="text-sm font-bold truncate"></span>
+                    <div class="flex gap-2 shrink-0">
+                        <button type="button" onclick="simulateDownload('MP4')" class="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">MP4</button>
+                        <button type="button" onclick="simulateDownload('MP3')" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-semibold">MP3</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. FANCY FONTS -->
+        <section id="tab-fonts" class="tab-content hidden">
+            <div class="aether-panel rounded-3xl p-6 space-y-4">
+                <h2 class="text-lg font-bold">បង្កើតអក្សរស្អាតៗ (English Styles)</h2>
+
+                <input type="text" id="fancy-input" oninput="generateFancyText()" value="Aether Style Samnang" class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-base font-medium outline-none focus:border-violet-500">
+
+                <div id="fancy-outputs" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
+        </section>
+
+        <!-- 3. ZODIAC & AGE -->
+        <section id="tab-zodiac" class="tab-content hidden">
+            <div class="aether-panel rounded-3xl p-6 space-y-5">
+                <h2 class="text-lg font-bold">តារានិករទាំង ១២ & គណនាអាយុ</h2>
+
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3">
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="date" id="birth-date-input" onchange="calculateAgeAndZodiac()" class="px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm outline-none focus:border-indigo-500">
+
+                        <button type="button" onclick="calculateAgeAndZodiac()" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-semibold">គណនាអាយុ</button>
+                    </div>
+
+                    <div id="age-result-box" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div class="p-3 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                            <span class="text-[11px] text-slate-500 block">អាយុ</span>
+                            <strong id="age-years-months" class="text-sm font-bold text-indigo-600 dark:text-indigo-400">-</strong>
+                        </div>
+
+                        <div class="p-3 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                            <span class="text-[11px] text-slate-500 block">ថ្ងៃសរុប</span>
+                            <strong id="age-total-days" class="text-sm font-bold">-</strong>
+                        </div>
+
+                        <div class="p-3 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
+                            <span class="text-[11px] text-slate-500 block">ខួបកំណើតបន្ទាប់</span>
+                            <strong id="next-birthday-days" class="text-sm font-bold text-emerald-600 dark:text-emerald-400">-</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 sm:grid-cols-4 gap-2.5" id="zodiac-grid"></div>
+
+                <div id="zodiac-detail" class="p-5 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 space-y-2">
+                    <div class="flex justify-between items-center">
+                        <h3 id="z-name" class="text-lg font-bold"></h3>
+                        <span id="z-date" class="text-xs font-semibold"></span>
+                    </div>
+
+                    <p id="z-desc" class="text-sm"></p>
+
+                    <div class="grid grid-cols-2 gap-3 text-xs pt-1">
+                        <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">ពណ៌៖ <strong id="z-color"></strong></div>
+                        <div class="p-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800">លេខ៖ <strong id="z-number"></strong></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. CURRENCY -->
+        <section id="tab-currency" class="tab-content hidden">
+            <div class="aether-panel rounded-3xl p-6 space-y-4">
+                <h2 class="text-lg font-bold">គណនាអត្រាប្តូរប្រាក់ (Live)</h2>
+
+                <input type="number" id="curr-amount" value="100" oninput="convertCurrency()" class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-lg font-bold outline-none focus:border-emerald-500">
+
+                <div class="grid grid-cols-1 sm:grid-cols-11 gap-2 items-center">
+                    <select id="curr-from" onchange="convertCurrency()" class="sm:col-span-5 px-3 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm outline-none">
+                        <option value="USD" selected>USD</option>
+                        <option value="KHR">KHR</option>
+                        <option value="THB">THB</option>
+                        <option value="VND">VND</option>
+                        <option value="CNY">CNY</option>
+                        <option value="EUR">EUR</option>
+                    </select>
+
+                    <button type="button" onclick="swapCurrencies()" class="sm:col-span-1 p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 mx-auto">
+                        <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+                    </button>
+
+                    <select id="curr-to" onchange="convertCurrency()" class="sm:col-span-5 px-3 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm outline-none">
+                        <option value="KHR" selected>KHR</option>
+                        <option value="USD">USD</option>
+                        <option value="THB">THB</option>
+                        <option value="VND">VND</option>
+                        <option value="CNY">CNY</option>
+                        <option value="EUR">EUR</option>
+                    </select>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-4 pt-1 text-xs font-semibold">
+                    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800">
+                        <span id="flag-from-svg" class="inline-flex items-center"></span>
+                        <span id="label-from-code">USD</span>
+                    </div>
+
+                    <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400"></i>
+
+                    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/80 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800">
+                        <span id="flag-to-svg" class="inline-flex items-center"></span>
+                        <span id="label-to-code">KHR</span>
+                    </div>
+                </div>
+
+                <div class="p-5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-center space-y-1">
+                    <p id="curr-rate-info" class="text-xs font-semibold"></p>
+                    <div id="curr-result" class="text-2xl font-bold text-emerald-700 dark:text-emerald-300"></div>
+
+                    <p id="curr-status" class="text-xs text-slate-500" aria-live="polite"></p>
+
+                    <button type="button" onclick="fetchLiveRates(true)" class="mt-2 px-3 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold">Refresh</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. METALS -->
+        <section id="tab-metals" class="tab-content hidden">
+            <div class="aether-panel rounded-3xl p-6 space-y-4">
+
+                <div class="flex justify-between items-center">
+                    <h2 class="text-lg font-bold">ហាងឆេងមាស ប្រាក់ ប្លាទីន (Live)</h2>
+
+                    <button type="button" onclick="fetchMetalPrices(true)" class="p-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 transition">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <p id="metal-status" class="text-xs text-slate-500" aria-live="polite">កំពុងរង់ចាំទិន្នន័យតម្លៃ...</p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+
+                    <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20">
+                        <span class="text-xs font-bold text-amber-700 dark:text-amber-300">មាស 24K</span>
+                        <div id="gold-oz-price" class="text-lg font-bold mt-1">--</div>
+                        <div id="gold-tamlung-price" class="text-xs text-slate-600 dark:text-slate-300">--</div>
+                        <div id="gold-chi-price" class="text-xs text-slate-600 dark:text-slate-300">--</div>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-slate-500/10 border border-slate-500/20">
+                        <span class="text-xs font-bold">ប្រាក់</span>
+                        <div id="silver-oz-price" class="text-lg font-bold mt-1">--</div>
+                        <div id="silver-tamlung-price" class="text-xs text-slate-600 dark:text-slate-300">--</div>
+                        <div id="silver-chi-price" class="text-xs text-slate-600 dark:text-slate-300">--</div>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/20">
+                        <span class="text-xs font-bold text-cyan-700 dark:text-cyan-300">ប្លាទីន</span>
+                        <div id="plat-oz-price" class="text-lg font-bold mt-1">--</div>
+                        <div id="plat-tamlung-price" class="text-xs text-slate-600 dark:text-slate-300">--</div>
+                        <div id="plat-chi-price" class="text-xs text-slate-600 dark:text-slate-300">--</div>
+                    </div>
+
+                </div>
+
+                <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-3 gap-3">
+
+                    <select id="metal-type" onchange="calculateMetal()" class="px-3 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm outline-none">
+                        <option value="gold24">មាស 24K</option>
+                        <option value="gold18">មាស 18K</option>
+                        <option value="silver">ប្រាក់</option>
+                        <option value="platinum">ប្លាទីន</option>
+                    </select>
+
+                    <div class="flex">
+                        <input type="number" id="metal-weight" value="1" min="0" step="0.1" oninput="calculateMetal()" class="w-full px-3 py-2.5 rounded-l-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm outline-none">
+
+                        <select id="metal-unit" onchange="calculateMetal()" class="px-3 py-2.5 rounded-r-xl border border-l-0 border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-sm outline-none">
+                            <option value="1">ជី</option>
+                            <option value="10">តម្លឹង</option>
+                            <option value="0.1">ហ៊ុន</option>
+                        </select>
+                    </div>
+
+                    <div class="px-4 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                        <span class="text-xs">សរុប៖</span>
+                        <strong id="metal-total" class="text-base text-amber-600 dark:text-amber-400">--</strong>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. QR -->
+        <section id="tab-qr" class="tab-content hidden">
+            <div class="aether-panel rounded-3xl p-6 space-y-4">
+                <h2 class="text-lg font-bold">ស្កេន និង បង្កើត QR Code</h2>
+
+                <div class="flex gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-900">
+                    <button type="button" onclick="switchQRMode('generate')" id="qr-mode-gen" class="flex-1 py-2 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 shadow-sm">បង្កើត QR</button>
+
+                    <button type="button" onclick="switchQRMode('scan')" id="qr-mode-scan" class="flex-1 py-2 rounded-lg text-xs font-semibold">ស្កេន QR</button>
+                </div>
+
+                <div id="qr-generate-box" class="space-y-4">
+                    <input type="text" id="qr-input" oninput="generateQR()" value="https://google.com" class="w-full px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm outline-none focus:border-sky-500">
+
+                    <div class="p-6 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex flex-col items-center gap-3">
+                        <div id="qrcode-container" class="bg-white p-3 rounded-2xl shadow-sm"></div>
+
+                        <button type="button" onclick="downloadQR()" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition">ទាញយករូបភាព QR</button>
+                    </div>
+                </div>
+
+                <div id="qr-scan-box" class="hidden space-y-4 text-center">
+                    <div id="qr-reader" class="w-full max-w-sm mx-auto rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800"></div>
+
+                    <div class="flex justify-center gap-2">
+                        <button type="button" onclick="startScanner()" id="btn-start-scan" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">បើកកាមេរ៉ា</button>
+
+                        <button type="button" onclick="stopScanner()" id="btn-stop-scan" class="hidden px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">បិទកាមេរ៉ា</button>
+                    </div>
+
+                    <div id="qr-scan-result" class="hidden p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-left flex justify-between items-center gap-2">
+                        <p id="qr-scanned-text" class="text-sm font-bold break-all"></p>
+
+                        <button type="button" onclick="copyText(document.getElementById('qr-scanned-text').innerText)" class="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shrink-0">
+                            <i data-lucide="copy" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. RANDOM PICKER -->
+        <section id="tab-random" class="tab-content hidden">
+            <div class="aether-panel rounded-3xl p-6 space-y-4">
+                <h2 class="text-lg font-bold">ជ្រើសរើសចៃដន្យ</h2>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <textarea id="random-list" rows="6" oninput="updateRandomCount()" class="w-full p-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-sm outline-none focus:border-orange-500">សុខា
+ចន្ថា
+វិបុល
+រតនា</textarea>
+
+                        <span id="random-count" class="text-xs text-slate-500 dark:text-slate-400">សរុប៖ 4 ជម្រើស</span>
+                    </div>
+
+                    <div class="p-6 rounded-2xl bg-orange-500/10 border border-orange-500/20 flex flex-col items-center justify-center text-center">
+                        <div id="random-wheel-icon" class="w-14 h-14 rounded-full bg-white dark:bg-slate-900 text-orange-500 flex items-center justify-center mb-2 shadow-sm">
+                            <i data-lucide="gift" class="w-7 h-7"></i>
+                        </div>
+
+                        <div id="random-winner" class="text-lg font-bold mb-3">ត្រៀមរួចរាល់!</div>
+
+                        <button type="button" onclick="pickRandom()" class="w-full py-3 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm transition">ចាប់ផ្តើមជ្រើសរើស</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ABOUT -->
+        <section id="tab-about" class="tab-content hidden">
+            <div class="max-w-xl mx-auto aether-panel rounded-3xl p-5 space-y-3">
+                <h2 id="about-heading" class="text-sm font-bold">អំពីកម្មវិធី Web App & Admin</h2>
+
+                <p id="about-sub" class="text-[11px] text-slate-500 dark:text-slate-400">ទំនាក់ទំនង Admin</p>
+
+                <div id="about-description" class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs leading-relaxed"></div>
+
+                <div class="flex flex-wrap gap-2">
+                    <a href="https://www.facebook.com/samnanghunreal/" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-500/10 text-blue-700 dark:text-blue-300">Facebook</a>
+
+                    <a href="https://t.me/hunsamnang" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-sky-500/10 text-sky-700 dark:text-sky-300">Telegram</a>
+
+                    <a href="https://wa.me/qr/H35HQISESRRLB1" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">WhatsApp</a>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-white/85 dark:bg-slate-950/85 border-t border-slate-200 dark:border-slate-800 py-4 px-4 text-xs text-slate-500 dark:text-slate-400 mt-auto">
+        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
+            <p id="footer-copy">© 2026 Aether Toolbox - កម្មវិធី Live ឥតគិតថ្លៃ</p>
+
+            <div class="flex gap-4">
+                <a href="https://www.facebook.com/samnanghunreal/" target="_blank" rel="noopener noreferrer">Facebook</a>
+                <a href="https://t.me/hunsamnang" target="_blank" rel="noopener noreferrer">Telegram</a>
+                <a href="https://wa.me/qr/H35HQISESRRLB1" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Main JavaScript -->
+    <script src="app.js" defer></script>
+
+</body>
+</html>

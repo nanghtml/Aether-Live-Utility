@@ -1,1458 +1,1496 @@
-/* ==========================================
+
+/* =========================================================
    AETHER LIVE UTILITY
-   Complete Application JavaScript
-   ========================================== */
+   Complete JavaScript - Khmer / English
+   Themes: Light / Dark / Midnight / Ocean
+========================================================= */
 
 "use strict";
 
-/* ==========================================
+/* -----------------------------
    GLOBAL SETTINGS
-   ========================================== */
+----------------------------- */
 
-let currentLang = localStorage.getItem("aether-lang") || "km";
-let currentRates = null;
-let rateBase = "USD";
+let currentLang = localStorage.getItem("aether-language") || "km";
+let currentTheme = localStorage.getItem("aether-theme") || "light";
 
-let qrScanner = null;
-let scannerRunning = false;
-
-let randomTimer = null;
-
+let currencyRates = {};
+let currencyBase = "";
 let metalPrices = {
-  gold: null,
-  silver: null,
-  platinum: null
+    gold: 0,
+    silver: 0,
+    platinum: 0,
+    usdToKhr: 4000
 };
 
-let metalLoading = false;
+let qrCodeInstance = null;
+let html5QrCode = null;
+let toastTimer = null;
 
 const $ = (id) => document.getElementById(id);
 
-const EXCHANGE_API = "https://open.er-api.com/v6/latest/";
-const GOLD_API = "https://api.gold-api.com/price/";
+const numberFormat = (number, digits = 2) =>
+    Number(number).toLocaleString("en-US", {
+        maximumFractionDigits: digits
+    });
 
-/* ==========================================
-   LANGUAGE SYSTEM
-   ========================================== */
+/* -----------------------------
+   TRANSLATIONS
+----------------------------- */
 
 const translations = {
-  km: {
-    "app-title": "ប្រអប់ឧបករណ៍ឆ្លាតវៃ",
-    "app-subtitle": "Aether Live Utility • ឥតគិតថ្លៃ",
-    "home-title": "ប្រអប់ឧបករណ៍ឆ្លាតវៃ",
-    "home-description": "ឧបករណ៍ប្រើប្រាស់ប្រចាំថ្ងៃនៅក្នុងកម្មវិធីតែមួយ",
-    "tools-title": "ឧបករណ៍របស់យើង",
-    "video-title": "ពិនិត្យតំណវីដេអូ",
-    "video-description": "ពិនិត្យប្រភេទតំណវីដេអូ",
-    "fonts-title": "បង្កើតអក្សរពិសេស",
-    "fonts-description": "បម្លែងអក្សររបស់អ្នកទៅជារចនាប័ទ្មផ្សេងៗ",
-    "zodiac-title": "គណនាអាយុ និងរាសី",
-    "zodiac-description": "គណនាអាយុ និងស្វែងយល់អំពីរាសី",
-    "currency-title": "ប្ដូររូបិយប័ណ្ណ",
-    "currency-description": "អត្រាប្ដូរប្រាក់បច្ចុប្បន្ន",
-    "metals-title": "តម្លៃលោហៈមានតម្លៃ",
-    "metals-description": "មាស ប្រាក់ និង Platinum",
-    "qr-title": "QR Code",
-    "qr-description": "បង្កើត និងស្កេន QR Code",
-    "random-title": "Random Picker",
-    "random-description": "ជ្រើសរើសដោយចៃដន្យ",
-    "about-title": "អំពីយើង",
-    "about-description": "ព័ត៌មាន និងទំនាក់ទំនង",
-    "back-home": "ត្រឡប់ទៅទំព័រដើម",
-    "enter-video": "បញ្ចូលតំណវីដេអូ",
-    "check-link": "ពិនិត្យតំណ",
-    "enter-text": "បញ្ចូលអត្ថបទ",
-    "generate": "បង្កើត",
-    "birth-date": "ថ្ងៃខែឆ្នាំកំណើត",
-    "calculate": "គណនា",
-    "amount": "ចំនួនទឹកប្រាក់",
-    "from": "ពី",
-    "to": "ទៅ",
-    "swap": "ប្ដូរ",
-    "refresh": "ធ្វើបច្ចុប្បន្នភាព",
-    "loading": "កំពុងផ្ទុក...",
-    "qr-text": "បញ្ចូលអត្ថបទ ឬ URL",
-    "qr-generate": "បង្កើត QR",
-    "qr-start": "ចាប់ផ្ដើមស្កេន",
-    "qr-stop": "បញ្ឈប់ការស្កេន",
-    "random-placeholder": "បញ្ចូលជម្រើសនីមួយៗ ដោយបំបែកជាបន្ទាត់",
-    "random-start": "ចាប់ផ្ដើមជ្រើសរើស",
-    "random-stop": "បញ្ឈប់",
-    "about-contact": "ទំនាក់ទំនង",
-    "copied": "បានចម្លងរួចរាល់!",
-    "error": "មានបញ្ហាកើតឡើង",
-    "footer": "បង្កើតដោយ AETHER • ឥតគិតថ្លៃ"
-  },
+    km: {
+        "app-title": "ប្រអប់ឧបករណ៍ឆ្លាតវៃ",
+        "app-subtitle": "Aether Live Utility • ឥតគិតថ្លៃ",
+        "hero-title": "ជ្រើសរើសមុខងារដែលអ្នកចង់ប្រើ",
+        "hero-desc": "រៀបចំតាមលំដាប់ ងាយស្រួលប្រើប្រាស់ និងឥតគិតថ្លៃ",
+        "lbl-about-btn": "អំពីយើង",
+        "lbl-home-top": "ទំព័រដើម",
+        "lbl-back-home": "ត្រឡប់ទៅទំព័រដើម",
+        "card-video-title": "ពិនិត្យ Link វីដេអូ",
+        "card-video-desc": "Video Link Checker",
+        "card-fonts-title": "បង្កើតអក្សរស្អាតៗ",
+        "card-fonts-desc": "English Styles",
+        "card-zodiac-title": "តារានិករ និងគណនាអាយុ",
+        "card-zodiac-desc": "12 Zodiac & Age",
+        "card-curr-title": "គណនាលុយ (Live)",
+        "card-curr-desc": "KHR / USD / THB...",
+        "card-metals-title": "ហាងឆេងមាស ប្រាក់",
+        "card-metals-desc": "Gold / Silver / Platinum",
+        "card-qr-title": "ស្កេន / បង្កើត QR",
+        "card-qr-desc": "Generate & Scan",
+        "card-random-title": "ជ្រើសរើសចៃដន្យ",
+        "card-random-desc": "Random Picker",
+        "about-heading": "អំពីកម្មវិធី Web App & Admin",
+        "about-sub": "ទំនាក់ទំនង Admin",
+        "footer-copy": "© 2026 Aether Toolbox - កម្មវិធី Live ឥតគិតថ្លៃ"
+    },
 
-  en: {
-    "app-title": "Smart Utility Toolbox",
-    "app-subtitle": "Aether Live Utility • Free",
-    "home-title": "Smart Utility Toolbox",
-    "home-description": "Your everyday tools in one application",
-    "tools-title": "Our Tools",
-    "video-title": "Video Link Checker",
-    "video-description": "Check video link types",
-    "fonts-title": "Fancy Text Generator",
-    "fonts-description": "Transform your text into stylish fonts",
-    "zodiac-title": "Age & Zodiac Calculator",
-    "zodiac-description": "Calculate your age and discover your zodiac",
-    "currency-title": "Currency Converter",
-    "currency-description": "Live currency exchange rates",
-    "metals-title": "Precious Metals",
-    "metals-description": "Gold, Silver and Platinum",
-    "qr-title": "QR Code",
-    "qr-description": "Generate and scan QR codes",
-    "random-title": "Random Picker",
-    "random-description": "Pick a random choice",
-    "about-title": "About Us",
-    "about-description": "Information and contact",
-    "back-home": "Back to Home",
-    "enter-video": "Enter video URL",
-    "check-link": "Check Link",
-    "enter-text": "Enter text",
-    "generate": "Generate",
-    "birth-date": "Date of Birth",
-    "calculate": "Calculate",
-    "amount": "Amount",
-    "from": "From",
-    "to": "To",
-    "swap": "Swap",
-    "refresh": "Refresh",
-    "loading": "Loading...",
-    "qr-text": "Enter text or URL",
-    "qr-generate": "Generate QR",
-    "qr-start": "Start Scanner",
-    "qr-stop": "Stop Scanner",
-    "random-placeholder": "Enter choices, one per line",
-    "random-start": "Start Picking",
-    "random-stop": "Stop",
-    "about-contact": "Contact",
-    "copied": "Copied successfully!",
-    "error": "Something went wrong",
-    "footer": "Created by AETHER • Free"
-  }
+    en: {
+        "app-title": "Smart Utility Toolbox",
+        "app-subtitle": "Aether Live Utility • Free",
+        "hero-title": "Choose a tool to get started",
+        "hero-desc": "Simple, useful and completely free tools",
+        "lbl-about-btn": "About",
+        "lbl-home-top": "Home",
+        "lbl-back-home": "Back to Home",
+        "card-video-title": "Video Link Checker",
+        "card-video-desc": "Check video URLs",
+        "card-fonts-title": "Fancy Text Generator",
+        "card-fonts-desc": "English Styles",
+        "card-zodiac-title": "Zodiac & Age Calculator",
+        "card-zodiac-desc": "12 Zodiac & Age",
+        "card-curr-title": "Currency Converter",
+        "card-curr-desc": "KHR / USD / THB...",
+        "card-metals-title": "Precious Metals Prices",
+        "card-metals-desc": "Gold / Silver / Platinum",
+        "card-qr-title": "QR Generator & Scanner",
+        "card-qr-desc": "Generate & Scan",
+        "card-random-title": "Random Picker",
+        "card-random-desc": "Pick a random winner",
+        "about-heading": "About Aether Toolbox & Admin",
+        "about-sub": "Contact Administrator",
+        "footer-copy": "© 2026 Aether Toolbox - Free Live Utility"
+    }
 };
 
-function translatePage() {
-  document.documentElement.lang = currentLang;
+/* -----------------------------
+   TOAST MESSAGE
+----------------------------- */
 
-  document.querySelectorAll("[data-i18n]").forEach((element) => {
-    const key = element.dataset.i18n;
-    const value = translations[currentLang]?.[key];
+function showToast(message) {
+    const toast = $("toast");
+    const text = $("toast-msg");
 
-    if (value) {
-      element.textContent = value;
-    }
-  });
+    if (!toast || !text) return;
 
-  document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
-    const key = element.dataset.i18nPlaceholder;
-    const value = translations[currentLang]?.[key];
+    text.textContent = message;
+    toast.classList.remove("translate-y-24", "opacity-0");
 
-    if (value) {
-      element.placeholder = value;
-    }
-  });
+    clearTimeout(toastTimer);
 
-  const languageButton = $("language-btn");
-
-  if (languageButton) {
-    languageButton.textContent = currentLang === "km" ? "EN" : "ខ្មែរ";
-  }
+    toastTimer = setTimeout(() => {
+        toast.classList.add("translate-y-24", "opacity-0");
+    }, 2600);
 }
+
+/* -----------------------------
+   LANGUAGE
+----------------------------- */
 
 function toggleLanguage() {
-  currentLang = currentLang === "km" ? "en" : "km";
+    currentLang = currentLang === "km" ? "en" : "km";
 
-  localStorage.setItem("aether-lang", currentLang);
+    localStorage.setItem("aether-language", currentLang);
 
-  translatePage();
-
-  renderZodiacGrid();
-  renderAbout();
+    applyLanguage();
 }
 
-/* ==========================================
-   THEME
-   ========================================== */
+function applyLanguage() {
+    document.documentElement.lang = currentLang;
+
+    const dictionary = translations[currentLang];
+
+    Object.entries(dictionary).forEach(([id, value]) => {
+        const element = $(id);
+        if (element) element.textContent = value;
+    });
+
+    const langButton = $("btn-lang");
+
+    if (langButton) {
+        langButton.textContent = currentLang === "km" ? "EN" : "ខ្មែរ";
+    }
+
+    renderAbout();
+    updateRandomCount();
+    updateLanguageDependentText();
+
+    if ($("birth-date-input")?.value) {
+        calculateAgeAndZodiac();
+    }
+
+    if ($("z-name")?.textContent) {
+        const selected = zodiacData.findIndex(
+            item => item.name.km === $("z-name").dataset.name
+        );
+
+        if (selected >= 0) showZodiac(selected);
+    }
+}
+
+function updateLanguageDependentText() {
+    const en = currentLang === "en";
+
+    const videoInput = $("video-url");
+    if (videoInput) {
+        videoInput.placeholder = en
+            ? "Paste a video URL..."
+            : "បិទភ្ជាប់ Link វីដេអូ...";
+    }
+
+    const refreshButton = document.querySelector(
+        "button[onclick='fetchLiveRates(true)']"
+    );
+
+    if (refreshButton) {
+        refreshButton.textContent = en ? "Refresh" : "ធ្វើបច្ចុប្បន្នភាព";
+    }
+
+    const ageButton = document.querySelector(
+        "button[onclick='calculateAgeAndZodiac()']"
+    );
+
+    if (ageButton) {
+        ageButton.textContent = en ? "Calculate Age" : "គណនាអាយុ";
+    }
+}
+
+/* -----------------------------
+   THEME SYSTEM
+----------------------------- */
+
+const themes = ["light", "dark", "midnight", "ocean"];
 
 function toggleTheme() {
-  const isLight = document.body.classList.toggle("light-theme");
+    const currentIndex = themes.indexOf(currentTheme);
 
-  localStorage.setItem("aether-theme", isLight ? "light" : "dark");
+    currentTheme = themes[(currentIndex + 1) % themes.length];
 
-  updateThemeButton();
+    localStorage.setItem("aether-theme", currentTheme);
+
+    applyTheme();
+
+    const names = {
+        km: {
+            light: "ពន្លឺ",
+            dark: "ងងឹត",
+            midnight: "ពាក់កណ្ដាលអធ្រាត្រ",
+            ocean: "មហាសមុទ្រ"
+        },
+        en: {
+            light: "Light",
+            dark: "Dark",
+            midnight: "Midnight",
+            ocean: "Ocean"
+        }
+    };
+
+    showToast(
+        (currentLang === "km" ? "Theme៖ " : "Theme: ") +
+        names[currentLang][currentTheme]
+    );
 }
 
-function updateThemeButton() {
-  const button = $("theme-btn");
+function applyTheme() {
+    const root = document.documentElement;
 
-  if (!button) return;
+    root.classList.remove("dark");
+    root.removeAttribute("data-theme");
 
-  const isLight = document.body.classList.contains("light-theme");
-
-  button.textContent = isLight ? "🌙" : "☀️";
-}
-
-function initializeTheme() {
-  const savedTheme = localStorage.getItem("aether-theme");
-
-  if (savedTheme === "light") {
-    document.body.classList.add("light-theme");
-  } else {
-    document.body.classList.remove("light-theme");
-  }
-
-  updateThemeButton();
-}
-
-/* ==========================================
-   NAVIGATION
-   ========================================== */
-
-const toolSections = [
-  "home-menu",
-  "tab-video",
-  "tab-fonts",
-  "tab-zodiac",
-  "tab-currency",
-  "tab-metals",
-  "tab-qr",
-  "tab-random",
-  "tab-about"
-];
-
-function openTool(toolName) {
-  toolSections.forEach((id) => {
-    const element = $(id);
-
-    if (element) {
-      element.classList.add("hidden");
+    if (currentTheme === "dark") {
+        root.classList.add("dark");
+    } else if (currentTheme === "midnight" || currentTheme === "ocean") {
+        root.setAttribute("data-theme", currentTheme);
     }
-  });
 
-  const target = $(toolName);
+    const icon = $("theme-icon");
 
-  if (target) {
-    target.classList.remove("hidden");
-    target.classList.add("fade-up");
-  }
+    if (icon) {
+        const icons = {
+            light: "sun",
+            dark: "moon",
+            midnight: "moon-star",
+            ocean: "waves"
+        };
 
-  const backBar = $("tool-back-bar");
+        icon.setAttribute("data-lucide", icons[currentTheme]);
+    }
 
-  if (backBar) {
-    backBar.classList.toggle("hidden", toolName === "home-menu");
-  }
+    const button = $("btn-theme");
 
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth"
-  });
+    if (button) {
+        button.title = "Theme: " + currentTheme;
+        button.setAttribute("aria-label", "Change theme");
+    }
 
-  if (toolName === "tab-currency" && !currentRates) {
-    fetchLiveRates();
-  }
+    refreshIcons();
+}
 
-  if (toolName === "tab-metals" && !metalPrices.gold) {
-    fetchMetalPrices();
-  }
+/* -----------------------------
+   NAVIGATION
+----------------------------- */
 
-  if (toolName === "tab-about") {
-    renderAbout();
-  }
+function openTool(name) {
+    const home = $("home-menu");
+    const backBar = $("tool-back-bar");
+    const homeButton = $("btn-home-top");
+
+    if (home) home.classList.add("hidden");
+
+    document.querySelectorAll(".tab-content").forEach(section => {
+        section.classList.add("hidden");
+    });
+
+    const target = $("tab-" + name);
+
+    if (target) {
+        target.classList.remove("hidden");
+    } else {
+        goHome();
+        return;
+    }
+
+    backBar?.classList.remove("hidden");
+    homeButton?.classList.remove("hidden");
+
+    if (name === "fonts") generateFancyText();
+    if (name === "qr") generateQR();
+    if (name === "about") renderAbout();
+    if (name === "currency") fetchLiveRates();
+    if (name === "metals") fetchMetalPrices();
+
+    if (name !== "qr") stopScanner();
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+
+    refreshIcons();
 }
 
 function goHome() {
-  stopScanner();
-  stopRandomPicker();
-  openTool("home-menu");
+    $("home-menu")?.classList.remove("hidden");
+    $("tool-back-bar")?.classList.add("hidden");
+    $("btn-home-top")?.classList.add("hidden");
+
+    document.querySelectorAll(".tab-content").forEach(section => {
+        section.classList.add("hidden");
+    });
+
+    stopScanner();
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
+
+    refreshIcons();
 }
 
-/* ==========================================
+/* -----------------------------
+   LUCIDE SVG ICONS
+----------------------------- */
+
+function refreshIcons() {
+    if (window.lucide && typeof window.lucide.createIcons === "function") {
+        window.lucide.createIcons();
+    }
+}
+
+/* -----------------------------
    VIDEO LINK CHECKER
-   ========================================== */
+----------------------------- */
 
 function processVideoLink() {
-  const input = $("video-url");
-  const result = $("video-result");
-  const title = $("video-title");
+    const input = $("video-url");
+    const result = $("video-result");
+    const title = $("video-title");
 
-  if (!input || !result) return;
+    if (!input || !result || !title) return;
 
-  const url = input.value.trim();
+    const value = input.value.trim();
 
-  if (!url) {
-    showMessage(result, "សូមបញ្ចូល URL ជាមុនសិន", "error");
-    return;
-  }
+    if (!value) {
+        showToast(currentLang === "km"
+            ? "សូមបញ្ចូល Link ជាមុនសិន"
+            : "Please enter a URL first");
+        return;
+    }
 
-  let parsed;
+    let url;
 
-  try {
-    parsed = new URL(url);
-  } catch {
-    showMessage(result, "URL មិនត្រឹមត្រូវទេ", "error");
-    return;
-  }
+    try {
+        url = new URL(value);
+    } catch {
+        showToast(currentLang === "km"
+            ? "Link មិនត្រឹមត្រូវទេ"
+            : "Invalid URL");
+        return;
+    }
 
-  if (!["http:", "https:"].includes(parsed.protocol)) {
-    showMessage(result, "URL មិនត្រឹមត្រូវទេ", "error");
-    return;
-  }
+    if (!["http:", "https:"].includes(url.protocol)) {
+        showToast("Invalid URL");
+        return;
+    }
 
-  const host = parsed.hostname.toLowerCase();
+    title.textContent = currentLang === "km"
+        ? "Link ត្រឹមត្រូវ • " + url.hostname
+        : "Valid link • " + url.hostname;
 
-  let platform = "Website";
+    result.classList.remove("hidden");
 
-  if (host.includes("youtube.com") || host.includes("youtu.be")) {
-    platform = "YouTube";
-  } else if (host.includes("tiktok.com")) {
-    platform = "TikTok";
-  } else if (host.includes("facebook.com") || host.includes("fb.watch")) {
-    platform = "Facebook";
-  } else if (host.includes("instagram.com")) {
-    platform = "Instagram";
-  } else if (host.includes("vimeo.com")) {
-    platform = "Vimeo";
-  }
-
-  if (title) {
-    title.textContent = platform;
-  }
-
-  showMessage(
-    result,
-    currentLang === "km"
-      ? `បានរកឃើញតំណ ${platform}។ ការពិនិត្យនេះមិនមែនជាការទាញយកវីដេអូទេ។`
-      : `${platform} link detected. This checker does not download videos.`,
-    "success"
-  );
+    showToast(currentLang === "km"
+        ? "ពិនិត្យ Link រួចរាល់"
+        : "URL check complete");
 }
 
-function simulateDownload() {
-  alert(
-    currentLang === "km"
-      ? "កម្មវិធីនេះមិនមានប្រព័ន្ធទាញយកវីដេអូពី Platform ខាងក្រៅទេ។"
-      : "This app does not provide downloading from external platforms."
-  );
+function simulateDownload(format) {
+    showToast(currentLang === "km"
+        ? "មុខងារទាញយកមិនទាន់ភ្ជាប់ Server ទេ"
+        : format + " download service is not connected yet");
 }
 
-/* ==========================================
+/* -----------------------------
    FANCY TEXT GENERATOR
-   ========================================== */
+----------------------------- */
 
-const fancyMaps = {
-  bold: {
-    upper: "𝐀𝐁𝐂𝐃𝐄𝐅𝐆𝐇𝐈𝐉𝐊𝐋𝐌𝐍𝐎𝐏𝐐𝐑𝐒𝐓𝐔𝐕𝐖𝐗𝐘𝐙",
-    lower: "𝐚𝐛𝐜𝐝𝐞𝐟𝐠𝐡𝐢𝐣𝐤𝐥𝐦𝐧𝐨𝐩𝐪𝐫𝐬𝐭𝐮𝐯𝐰𝐱𝐲𝐳"
-  },
-
-  italic: {
-    upper: "𝐴𝐵𝐶𝐷𝐸𝐹𝐺𝐻𝐼𝐽𝐾𝐿𝑀𝑁𝑂𝑃𝑄𝑅𝑆𝑇𝑈𝑉𝑊𝑋𝑌𝑍",
-    lower: "𝑎𝑏𝑐𝑑𝑒𝑓𝑔ℎ𝑖𝑗𝑘𝑙𝑚𝑛𝑜𝑝𝑞𝑟𝑠𝑡𝑢𝑣𝑤𝑥𝑦𝑧"
-  },
-
-  script: {
-    upper: "𝒜ℬ𝒞𝒟ℰℱ𝒢ℋℐ𝒥𝒦ℒℳ𝒩𝒪𝒫𝒬ℛ𝒮𝒯𝒰𝒱𝒲𝒳𝒴𝒵",
-    lower: "𝒶𝒷𝒸𝒹ℯ𝒻ℊ𝒽𝒾𝒿𝓀𝓁𝓂𝓃ℴ𝓅𝓆𝓇𝓈𝓉𝓊𝓋𝓌𝓍𝓎𝓏"
-  },
-
-  double: {
-    upper: "𝔸𝔹ℂ𝔻𝔼𝔽𝔾ℍ𝕀𝕁𝕂𝕃𝕄ℕ𝕆ℙℚℝ𝕊𝕋𝕌𝕍𝕎𝕏𝕐ℤ",
-    lower: "𝕒𝕓𝕔𝕕𝕖𝕗𝕘𝕙𝕚𝕛𝕜𝕝𝕞𝕟𝕠𝕡𝕢𝕣𝕤𝕥𝕦𝕧𝕨𝕩𝕪𝕫"
-  },
-
-  monospace: {
-    upper: "𝙰𝙱𝙲𝙳𝙴𝙵𝙶𝙷𝙸𝙹𝙺𝙻𝙼𝙽𝙾𝙿𝚀𝚁𝚂𝚃𝚄𝚅𝚆𝚇𝚈𝚉",
-    lower: "𝚊𝚋𝚌𝚍𝚎𝚏𝚐𝚑𝚒𝚓𝚔𝚕𝚖𝚗𝚘𝚙𝚚𝚛𝚜𝚝𝚞𝚟𝚠𝚡𝚢𝚣"
-  }
-};
-
-function transformFancy(text, style) {
-  const map = fancyMaps[style];
-
-  if (!map) return text;
-
-  const normalUpper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-  const normalLower = "abcdefghijklmnopqrstuvwxyz";
-
-  return [...text].map((character) => {
-    const upperIndex = normalUpper.indexOf(character);
-
-    if (upperIndex !== -1) {
-      return [...map.upper][upperIndex] || character;
+const fancyMaps = [
+    {
+        name: "Bold",
+        convert: char => {
+            const code = char.codePointAt(0);
+            if (code >= 65 && code <= 90) return String.fromCodePoint(0x1D400 + code - 65);
+            if (code >= 97 && code <= 122) return String.fromCodePoint(0x1D41A + code - 97);
+            if (code >= 48 && code <= 57) return String.fromCodePoint(0x1D7CE + code - 48);
+            return char;
+        }
+    },
+    {
+        name: "Italic",
+        convert: char => {
+            const code = char.codePointAt(0);
+            if (code >= 65 && code <= 90) return String.fromCodePoint(0x1D434 + code - 65);
+            if (code >= 97 && code <= 122) return String.fromCodePoint(0x1D44E + code - 97);
+            return char;
+        }
+    },
+    {
+        name: "Bold Italic",
+        convert: char => {
+            const code = char.codePointAt(0);
+            if (code >= 65 && code <= 90) return String.fromCodePoint(0x1D468 + code - 65);
+            if (code >= 97 && code <= 122) return String.fromCodePoint(0x1D482 + code - 97);
+            return char;
+        }
+    },
+    {
+        name: "Monospace",
+        convert: char => {
+            const code = char.codePointAt(0);
+            if (code >= 65 && code <= 90) return String.fromCodePoint(0x1D670 + code - 65);
+            if (code >= 97 && code <= 122) return String.fromCodePoint(0x1D68A + code - 97);
+            if (code >= 48 && code <= 57) return String.fromCodePoint(0x1D7F6 + code - 48);
+            return char;
+        }
+    },
+    {
+        name: "Double Struck",
+        convert: char => {
+            const code = char.codePointAt(0);
+            if (code >= 65 && code <= 90) return String.fromCodePoint(0x1D538 + code - 65);
+            if (code >= 97 && code <= 122) return String.fromCodePoint(0x1D552 + code - 97);
+            return char;
+        }
+    },
+    {
+        name: "Full Width",
+        convert: char => {
+            const code = char.codePointAt(0);
+            if (code >= 33 && code <= 126) return String.fromCodePoint(code + 0xFEE0);
+            return char;
+        }
     }
-
-    const lowerIndex = normalLower.indexOf(character);
-
-    if (lowerIndex !== -1) {
-      return [...map.lower][lowerIndex] || character;
-    }
-
-    return character;
-  }).join("");
-}
-
-function generateFancyText() {
-  const input = $("fancy-input");
-  const output = $("fancy-outputs");
-
-  if (!input || !output) return;
-
-  const value = input.value.trim();
-
-  if (!value) {
-    output.innerHTML = `<p class="muted">${currentLang === "km" ? "សូមបញ្ចូលអត្ថបទជាមុនសិន" : "Please enter text first."}</p>`;
-    return;
-  }
-
-  const styles = [
-    ["bold", "𝐁𝐨𝐥𝐝"],
-    ["italic", "Italic"],
-    ["script", "𝓢𝓬𝓻𝓲𝓹𝓽"],
-    ["double", "Double"],
-    ["monospace", "Monospace"]
-  ];
-
-  output.innerHTML = "";
-
-  styles.forEach(([style, label]) => {
-    const transformed = transformFancy(value, style);
-
-    const item = document.createElement("div");
-    item.className = "fancy-output";
-
-    const paragraph = document.createElement("p");
-    paragraph.textContent = transformed;
-
-    const button = document.createElement("button");
-    button.className = "btn btn-primary";
-    button.textContent = currentLang === "km" ? "ចម្លង" : "Copy";
-
-    button.addEventListener("click", () => {
-      copyText(transformed);
-    });
-
-    item.append(paragraph, button);
-
-    const labelElement = document.createElement("small");
-    labelElement.className = "muted";
-    labelElement.textContent = label;
-
-    const wrapper = document.createElement("div");
-    wrapper.append(labelElement, item);
-
-    output.appendChild(wrapper);
-  });
-}
-
-/* ==========================================
-   AGE CALCULATOR
-   ========================================== */
-
-function parseDateInput(value) {
-  if (!value) return null;
-
-  const [year, month, day] = value.split("-").map(Number);
-
-  const date = new Date(year, month - 1, day);
-
-  if (
-    date.getFullYear() !== year ||
-    date.getMonth() !== month - 1 ||
-    date.getDate() !== day
-  ) {
-    return null;
-  }
-
-  return date;
-}
-
-function calculateAgeAndZodiac() {
-  const input = $("birth-date-input");
-  const resultBox = $("age-result-box");
-
-  if (!input || !resultBox) return;
-
-  const birth = parseDateInput(input.value);
-
-  if (!birth) {
-    showMessage(
-      resultBox,
-      currentLang === "km" ? "សូមជ្រើសរើសថ្ងៃកំណើតត្រឹមត្រូវ" : "Please select a valid birth date.",
-      "error"
-    );
-    return;
-  }
-
-  const now = new Date();
-
-  if (birth > now) {
-    showMessage(
-      resultBox,
-      currentLang === "km" ? "ថ្ងៃកំណើតមិនអាចនៅថ្ងៃអនាគតបានទេ" : "Birth date cannot be in the future.",
-      "error"
-    );
-    return;
-  }
-
-  let years = now.getFullYear() - birth.getFullYear();
-  let months = now.getMonth() - birth.getMonth();
-  let days = now.getDate() - birth.getDate();
-
-  if (days < 0) {
-    months--;
-
-    const previousMonthDays = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      0
-    ).getDate();
-
-    days += previousMonthDays;
-  }
-
-  if (months < 0) {
-    years--;
-    months += 12;
-  }
-
-  const birthUTC = Date.UTC(
-    birth.getFullYear(),
-    birth.getMonth(),
-    birth.getDate()
-  );
-
-  const todayUTC = Date.UTC(
-    now.getFullYear(),
-    now.getMonth(),
-    now.getDate()
-  );
-
-  const totalDays = Math.floor(
-    (todayUTC - birthUTC) / 86400000
-  );
-
-  let nextBirthdayYear = now.getFullYear();
-
-  let nextBirthday = createBirthday(
-    nextBirthdayYear,
-    birth.getMonth(),
-    birth.getDate()
-  );
-
-  if (nextBirthday < new Date(now.getFullYear(), now.getMonth(), now.getDate())) {
-    nextBirthdayYear++;
-
-    nextBirthday = createBirthday(
-      nextBirthdayYear,
-      birth.getMonth(),
-      birth.getDate()
-    );
-  }
-
-  const daysUntilBirthday = Math.ceil(
-    (
-      Date.UTC(
-        nextBirthday.getFullYear(),
-        nextBirthday.getMonth(),
-        nextBirthday.getDate()
-      ) - todayUTC
-    ) / 86400000
-  );
-
-  setText("age-years-months", `${years} ${currentLang === "km" ? "ឆ្នាំ" : "years"} ${months} ${currentLang === "km" ? "ខែ" : "months"} ${days} ${currentLang === "km" ? "ថ្ងៃ" : "days"}`);
-
-  setText("age-total-days", totalDays.toLocaleString());
-
-  setText("next-birthday-days", daysUntilBirthday.toLocaleString());
-
-  resultBox.classList.remove("hidden");
-
-  const zodiac = getZodiac(birth.getMonth() + 1, birth.getDate());
-
-  if (zodiac) {
-    showZodiacDetails(zodiac);
-  }
-}
-
-function createBirthday(year, month, day) {
-  if (month === 1 && day === 29) {
-    const leap = new Date(year, 1, 29).getMonth() === 1;
-
-    if (!leap) {
-      return new Date(year, 2, 1);
-    }
-  }
-
-  return new Date(year, month, day);
-}
-
-/* ==========================================
-   ZODIAC
-   ========================================== */
-
-const zodiacSigns = [
-  {
-    name: "Capricorn",
-    km: "មករ",
-    symbol: "♑",
-    start: [12, 22],
-    end: [1, 19],
-    date: "Dec 22 - Jan 19",
-    color: "Brown",
-    number: 8,
-    description: "Practical, disciplined and ambitious."
-  },
-  {
-    name: "Aquarius",
-    km: "កុម្ភៈ",
-    symbol: "♒",
-    start: [1, 20],
-    end: [2, 18],
-    date: "Jan 20 - Feb 18",
-    color: "Blue",
-    number: 4,
-    description: "Independent, original and thoughtful."
-  },
-  {
-    name: "Pisces",
-    km: "មីន",
-    symbol: "♓",
-    start: [2, 19],
-    end: [3, 20],
-    date: "Feb 19 - Mar 20",
-    color: "Sea Green",
-    number: 7,
-    description: "Compassionate, imaginative and gentle."
-  },
-  {
-    name: "Aries",
-    km: "មេស",
-    symbol: "♈",
-    start: [3, 21],
-    end: [4, 19],
-    date: "Mar 21 - Apr 19",
-    color: "Red",
-    number: 9,
-    description: "Confident, energetic and courageous."
-  },
-  {
-    name: "Taurus",
-    km: "ពฤษภ",
-    symbol: "♉",
-    start: [4, 20],
-    end: [5, 20],
-    date: "Apr 20 - May 20",
-    color: "Green",
-    number: 6,
-    description: "Reliable, patient and practical."
-  },
-  {
-    name: "Gemini",
-    km: "មិថុន",
-    symbol: "♊",
-    start: [5, 21],
-    end: [6, 20],
-    date: "May 21 - Jun 20",
-    color: "Yellow",
-    number: 5,
-    description: "Curious, adaptable and communicative."
-  },
-  {
-    name: "Cancer",
-    km: "កក្កដ",
-    symbol: "♋",
-    start: [6, 21],
-    end: [7, 22],
-    date: "Jun 21 - Jul 22",
-    color: "Silver",
-    number: 2,
-    description: "Caring, intuitive and protective."
-  },
-  {
-    name: "Leo",
-    km: "សីហា",
-    symbol: "♌",
-    start: [7, 23],
-    end: [8, 22],
-    date: "Jul 23 - Aug 22",
-    color: "Gold",
-    number: 1,
-    description: "Creative, warm and confident."
-  },
-  {
-    name: "Virgo",
-    km: "កញ្ញា",
-    symbol: "♍",
-    start: [8, 23],
-    end: [9, 22],
-    date: "Aug 23 - Sep 22",
-    color: "Navy",
-    number: 5,
-    description: "Analytical, thoughtful and organized."
-  },
-  {
-    name: "Libra",
-    km: "តុលា",
-    symbol: "♎",
-    start: [9, 23],
-    end: [10, 22],
-    date: "Sep 23 - Oct 22",
-    color: "Pink",
-    number: 6,
-    description: "Diplomatic, balanced and charming."
-  },
-  {
-    name: "Scorpio",
-    km: "វិច្ឆិក",
-    symbol: "♏",
-    start: [10, 23],
-    end: [11, 21],
-    date: "Oct 23 - Nov 21",
-    color: "Black",
-    number: 9,
-    description: "Passionate, brave and determined."
-  },
-  {
-    name: "Sagittarius",
-    km: "ធ្នូ",
-    symbol: "♐",
-    start: [11, 22],
-    end: [12, 21],
-    date: "Nov 22 - Dec 21",
-    color: "Purple",
-    number: 3,
-    description: "Optimistic, adventurous and honest."
-  }
 ];
 
-function getZodiac(month, day) {
-  const dateValue = month * 100 + day;
+function generateFancyText() {
+    const input = $("fancy-input");
+    const output = $("fancy-outputs");
 
-  return zodiacSigns.find((sign) => {
-    const start = sign.start[0] * 100 + sign.start[1];
-    const end = sign.end[0] * 100 + sign.end[1];
+    if (!input || !output) return;
 
-    if (start > end) {
-      return dateValue >= start || dateValue <= end;
-    }
+    const value = input.value;
 
-    return dateValue >= start && dateValue <= end;
-  });
+    output.innerHTML = "";
+
+    fancyMaps.forEach(style => {
+        const converted = Array.from(value)
+            .map(char => style.convert(char))
+            .join("");
+
+        const card = document.createElement("div");
+        card.className =
+            "aether-panel rounded-xl p-3 flex items-center justify-between gap-3";
+
+        const content = document.createElement("div");
+        content.className = "min-w-0 flex-1";
+
+        const label = document.createElement("div");
+        label.className = "text-xs text-slate-500 mb-1";
+        label.textContent = style.name;
+
+        const text = document.createElement("div");
+        text.className = "text-sm font-semibold break-all";
+        text.textContent = converted || " ";
+
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className =
+            "px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold shrink-0";
+        button.textContent = currentLang === "km" ? "ចម្លង" : "Copy";
+
+        button.addEventListener("click", () => copyText(converted));
+
+        content.append(label, text);
+        card.append(content, button);
+        output.appendChild(card);
+    });
 }
+
+/* -----------------------------
+   ZODIAC DATA
+----------------------------- */
+
+const zodiacData = [
+    {
+        name: { km: "មេស", en: "Aries" },
+        date: "Mar 21 - Apr 19",
+        symbol: "♈",
+        color: { km: "ក្រហម", en: "Red" },
+        number: 9,
+        desc: {
+            km: "មានភាពក្លាហាន សកម្ម និងចូលចិត្តចាប់ផ្តើមអ្វីថ្មីៗ។",
+            en: "Brave, energetic and always ready to start something new."
+        },
+        start: [3, 21],
+        end: [4, 19]
+    },
+    {
+        name: { km: "ឧសភ", en: "Taurus" },
+        date: "Apr 20 - May 20",
+        symbol: "♉",
+        color: { km: "បៃតង", en: "Green" },
+        number: 6,
+        desc: {
+            km: "មានភាពអត់ធ្មត់ ស្រឡាញ់ស្ថិរភាព និងភាពស្រស់ស្អាត។",
+            en: "Patient, dependable and appreciates stability."
+        },
+        start: [4, 20],
+        end: [5, 20]
+    },
+    {
+        name: { km: "មិថុន", en: "Gemini" },
+        date: "May 21 - Jun 20",
+        symbol: "♊",
+        color: { km: "លឿង", en: "Yellow" },
+        number: 5,
+        desc: {
+            km: "ឆ្លាតវៃ ចូលចិត្តទំនាក់ទំនង និងរៀនអ្វីថ្មីៗ។",
+            en: "Curious, adaptable and enjoys communication."
+        },
+        start: [5, 21],
+        end: [6, 20]
+    },
+    {
+        name: { km: "កក្កដ", en: "Cancer" },
+        date: "Jun 21 - Jul 22",
+        symbol: "♋",
+        color: { km: "ស", en: "White" },
+        number: 2,
+        desc: {
+            km: "មានចិត្តទន់ភ្លន់ ស្រឡាញ់គ្រួសារ និងយកចិត្តទុកដាក់។",
+            en: "Caring, intuitive and deeply values family."
+        },
+        start: [6, 21],
+        end: [7, 22]
+    },
+    {
+        name: { km: "សីហ", en: "Leo" },
+        date: "Jul 23 - Aug 22",
+        symbol: "♌",
+        color: { km: "មាស", en: "Gold" },
+        number: 1,
+        desc: {
+            km: "មានភាពជាអ្នកដឹកនាំ ក្លាហាន និងមានទំនុកចិត្ត។",
+            en: "Confident, generous and naturally expressive."
+        },
+        start: [7, 23],
+        end: [8, 22]
+    },
+    {
+        name: { km: "កញ្ញា", en: "Virgo" },
+        date: "Aug 23 - Sep 22",
+        symbol: "♍",
+        color: { km: "ខៀវ", en: "Blue" },
+        number: 5,
+        desc: {
+            km: "ម៉ត់ចត់ មានរបៀបរៀបរយ និងចូលចិត្តភាពច្បាស់លាស់។",
+            en: "Practical, organized and detail-oriented."
+        },
+        start: [8, 23],
+        end: [9, 22]
+    },
+    {
+        name: { km: "តុលា", en: "Libra" },
+        date: "Sep 23 - Oct 22",
+        symbol: "♎",
+        color: { km: "ផ្កាឈូក", en: "Pink" },
+        number: 6,
+        desc: {
+            km: "ស្រឡាញ់សន្តិភាព យុត្តិធម៌ និងភាពស្មើគ្នា។",
+            en: "Diplomatic, fair-minded and values harmony."
+        },
+        start: [9, 23],
+        end: [10, 22]
+    },
+    {
+        name: { km: "វិច្ឆិក", en: "Scorpio" },
+        date: "Oct 23 - Nov 21",
+        symbol: "♏",
+        color: { km: "ក្រហមចាស់", en: "Maroon" },
+        number: 8,
+        desc: {
+            km: "មានការតាំងចិត្តខ្ពស់ និងចូលចិត្តស្វែងយល់ជ្រៅ។",
+            en: "Determined, focused and deeply intuitive."
+        },
+        start: [10, 23],
+        end: [11, 21]
+    },
+    {
+        name: { km: "ធ្នូ", en: "Sagittarius" },
+        date: "Nov 22 - Dec 21",
+        symbol: "♐",
+        color: { km: "ស្វាយ", en: "Purple" },
+        number: 3,
+        desc: {
+            km: "ស្រឡាញ់សេរីភាព ដំណើរកម្សាន្ត និងការផ្សងព្រេង។",
+            en: "Adventurous, optimistic and loves freedom."
+        },
+        start: [11, 22],
+        end: [12, 21]
+    },
+    {
+        name: { km: "មករ", en: "Capricorn" },
+        date: "Dec 22 - Jan 19",
+        symbol: "♑",
+        color: { km: "ត្នោត", en: "Brown" },
+        number: 4,
+        desc: {
+            km: "មានវិន័យ ខិតខំប្រឹងប្រែង និងផ្តោតលើគោលដៅ។",
+            en: "Disciplined, ambitious and hardworking."
+        },
+        start: [12, 22],
+        end: [1, 19]
+    },
+    {
+        name: { km: "កុម្ភៈ", en: "Aquarius" },
+        date: "Jan 20 - Feb 18",
+        symbol: "♒",
+        color: { km: "ខៀវស្រាល", en: "Light Blue" },
+        number: 7,
+        desc: {
+            km: "មានគំនិតច្នៃប្រឌិត ស្រឡាញ់ការផ្លាស់ប្តូរ។",
+            en: "Independent, innovative and forward-thinking."
+        },
+        start: [1, 20],
+        end: [2, 18]
+    },
+    {
+        name: { km: "មីន", en: "Pisces" },
+        date: "Feb 19 - Mar 20",
+        symbol: "♓",
+        color: { km: "សមុទ្រ", en: "Sea Green" },
+        number: 7,
+        desc: {
+            km: "មានមេត្តា ស្រមើស្រមៃ និងយល់ចិត្តអ្នកដទៃ។",
+            en: "Compassionate, imaginative and empathetic."
+        },
+        start: [2, 19],
+        end: [3, 20]
+    }
+];
 
 function renderZodiacGrid() {
-  const grid = $("zodiac-grid");
+    const grid = $("zodiac-grid");
+    if (!grid) return;
 
-  if (!grid) return;
+    grid.innerHTML = "";
 
-  grid.innerHTML = "";
+    zodiacData.forEach((item, index) => {
+        const button = document.createElement("button");
 
-  zodiacSigns.forEach((sign) => {
-    const card = document.createElement("button");
+        button.type = "button";
+        button.className =
+            "aether-panel rounded-xl p-3 text-center hover:border-indigo-500 transition";
 
-    card.className = "zodiac-card";
+        const symbol = document.createElement("div");
+        symbol.className = "text-2xl mb-1";
+        symbol.textContent = item.symbol;
 
-    card.innerHTML = `
-      <span class="symbol">${sign.symbol}</span>
-      <strong>${currentLang === "km" ? sign.km : sign.name}</strong>
-      <small>${sign.date}</small>
-    `;
+        const name = document.createElement("div");
+        name.className = "text-xs font-bold";
+        name.textContent = item.name[currentLang];
 
-    card.addEventListener("click", () => {
-      showZodiacDetails(sign);
+        button.append(symbol, name);
+        button.addEventListener("click", () => showZodiac(index));
 
-      document.querySelectorAll(".zodiac-card").forEach((item) => {
-        item.classList.remove("active");
-      });
+        grid.appendChild(button);
+    });
+}
 
-      card.classList.add("active");
+function showZodiac(index) {
+    const item = zodiacData[index];
+    if (!item) return;
+
+    $("z-name").textContent = item.name[currentLang];
+    $("z-name").dataset.name = item.name.km;
+
+    $("z-date").textContent = item.date;
+    $("z-desc").textContent = item.desc[currentLang];
+    $("z-color").textContent = item.color[currentLang];
+    $("z-number").textContent = item.number;
+
+    const detail = $("zodiac-detail");
+    detail?.classList.remove("hidden");
+}
+
+/* -----------------------------
+   AGE CALCULATOR
+----------------------------- */
+
+function calculateAgeAndZodiac() {
+    const input = $("birth-date-input");
+    if (!input?.value) {
+        showToast(currentLang === "km"
+            ? "សូមជ្រើសរើសថ្ងៃខែឆ្នាំកំណើត"
+            : "Please select your birth date");
+        return;
+    }
+
+    const birth = new Date(input.value + "T00:00:00");
+    const today = new Date();
+
+    if (Number.isNaN(birth.getTime()) || birth > today) {
+        showToast(currentLang === "km"
+            ? "ថ្ងៃកំណើតមិនត្រឹមត្រូវទេ"
+            : "Invalid birth date");
+        return;
+    }
+
+    let years = today.getFullYear() - birth.getFullYear();
+    let months = today.getMonth() - birth.getMonth();
+    let days = today.getDate() - birth.getDate();
+
+    if (days < 0) {
+        months--;
+        const previousMonthDays = new Date(
+            today.getFullYear(),
+            today.getMonth(),
+            0
+        ).getDate();
+
+        days += previousMonthDays;
+    }
+
+    if (months < 0) {
+        years--;
+        months += 12;
+    }
+
+    const totalDays = Math.floor(
+        (today - birth) / 86400000
+    );
+
+    let nextBirthday = new Date(
+        today.getFullYear(),
+        birth.getMonth(),
+        birth.getDate()
+    );
+
+    if (nextBirthday < today) {
+        nextBirthday = new Date(
+            today.getFullYear() + 1,
+            birth.getMonth(),
+            birth.getDate()
+        );
+    }
+
+    const daysUntilBirthday = Math.ceil(
+        (nextBirthday - today) / 86400000
+    );
+
+    $("age-years-months").textContent =
+        currentLang === "km"
+            ? `${years} ឆ្នាំ ${months} ខែ ${days} ថ្ងៃ`
+            : `${years} years ${months} months ${days} days`;
+
+    $("age-total-days").textContent =
+        numberFormat(totalDays, 0) +
+        (currentLang === "km" ? " ថ្ងៃ" : " days");
+
+    $("next-birthday-days").textContent =
+        daysUntilBirthday +
+        (currentLang === "km" ? " ថ្ងៃទៀត" : " days left");
+
+    $("age-result-box")?.classList.remove("hidden");
+
+    const month = birth.getMonth() + 1;
+    const day = birth.getDate();
+
+    const index = zodiacData.findIndex(item => {
+        const [startMonth, startDay] = item.start;
+        const [endMonth, endDay] = item.end;
+
+        const value = month * 100 + day;
+        const start = startMonth * 100 + startDay;
+        const end = endMonth * 100 + endDay;
+
+        if (start > end) {
+            return value >= start || value <= end;
+        }
+
+        return value >= start && value <= end;
     });
 
-    grid.appendChild(card);
-  });
+    if (index >= 0) showZodiac(index);
 }
 
-function showZodiacDetails(sign) {
-  setText("z-name", `${sign.symbol} ${currentLang === "km" ? sign.km : sign.name}`);
-  setText("z-date", sign.date);
-  setText("z-desc", sign.description);
-  setText("z-color", sign.color);
-  setText("z-number", sign.number);
-}
-
-/* ==========================================
+/* -----------------------------
    CURRENCY CONVERTER
-   ========================================== */
+----------------------------- */
 
-async function fetchLiveRates() {
-  const base = $("curr-from")?.value || rateBase;
+const currencyFlags = {
+    USD: "#1d4ed8",
+    KHR: "#dc2626",
+    THB: "#2563eb",
+    VND: "#dc2626",
+    CNY: "#dc2626",
+    EUR: "#1d4ed8"
+};
 
-  setText("curr-status", currentLang === "km" ? "កំពុងទាញយកអត្រាប្ដូរប្រាក់..." : "Fetching exchange rates...");
+function flagSVG(code) {
+    const color = currencyFlags[code] || "#64748b";
 
-  try {
-    const response = await fetch(`${EXCHANGE_API}${encodeURIComponent(base)}`, {
-      cache: "no-store"
-    });
+    return `
+        <svg width="26" height="18" viewBox="0 0 26 18"
+             xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="0.5" y="0.5" width="25" height="17" rx="3"
+                  fill="${color}" opacity=".16"
+                  stroke="${color}"/>
+            <circle cx="13" cy="9" r="4" fill="${color}"/>
+        </svg>
+    `;
+}
 
-    if (!response.ok) {
-      throw new Error("Exchange API unavailable");
+function updateCurrencyFlags() {
+    const from = $("curr-from")?.value || "USD";
+    const to = $("curr-to")?.value || "KHR";
+
+    if ($("flag-from-svg")) {
+        $("flag-from-svg").innerHTML = flagSVG(from);
     }
 
-    const data = await response.json();
-
-    if (data.result !== "success" || !data.rates) {
-      throw new Error("Invalid exchange data");
+    if ($("flag-to-svg")) {
+        $("flag-to-svg").innerHTML = flagSVG(to);
     }
 
-    currentRates = data.rates;
-    rateBase = base;
+    if ($("label-from-code")) $("label-from-code").textContent = from;
+    if ($("label-to-code")) $("label-to-code").textContent = to;
+}
 
-    setText(
-      "curr-status",
-      currentLang === "km" ? "បានធ្វើបច្ចុប្បន្នភាពរួចរាល់" : "Rates updated successfully"
-    );
+async function fetchLiveRates(force = false) {
+    const base = $("curr-from")?.value || "USD";
 
-    convertCurrency();
-  } catch (error) {
-    console.error("Currency error:", error);
+    if (!force && currencyBase === base && Object.keys(currencyRates).length) {
+        convertCurrency();
+        return;
+    }
 
-    setText(
-      "curr-status",
-      currentLang === "km"
-        ? "មិនអាចទាញយកអត្រាប្ដូរប្រាក់បានទេ"
-        : "Unable to load exchange rates"
-    );
+    const status = $("curr-status");
 
-    setText("curr-rate-info", "API unavailable");
-  }
+    if (status) {
+        status.textContent = currentLang === "km"
+            ? "កំពុងទាញយកអត្រាប្តូរប្រាក់..."
+            : "Loading exchange rates...";
+    }
+
+    try {
+        const response = await fetch(
+            `https://open.er-api.com/v6/latest/${base}`,
+            { cache: force ? "no-store" : "default" }
+        );
+
+        if (!response.ok) throw new Error("Rate API error");
+
+        const data = await response.json();
+
+        if (data.result !== "success") {
+            throw new Error("Rate data unavailable");
+        }
+
+        currencyRates = data.rates;
+        currencyBase = base;
+
+        convertCurrency();
+
+        if (status) {
+            status.textContent = currentLang === "km"
+                ? "បានធ្វើបច្ចុប្បន្នភាពអត្រាប្តូរប្រាក់"
+                : "Exchange rates updated";
+        }
+    } catch (error) {
+        console.error(error);
+
+        if (status) {
+            status.textContent = currentLang === "km"
+                ? "មិនអាចទាញយកអត្រាប្តូរប្រាក់បានទេ"
+                : "Unable to load exchange rates";
+        }
+    }
 }
 
 function convertCurrency() {
-  const amount = Number($("curr-amount")?.value || 0);
-  const from = $("curr-from")?.value || "USD";
-  const to = $("curr-to")?.value || "KHR";
+    const amount = Number($("curr-amount")?.value || 0);
+    const from = $("curr-from")?.value || "USD";
+    const to = $("curr-to")?.value || "KHR";
 
-  if (!Number.isFinite(amount) || amount < 0) {
-    setText("curr-result", "—");
-    return;
-  }
+    updateCurrencyFlags();
 
-  if (!currentRates || rateBase !== from) {
-    fetchLiveRates();
-    return;
-  }
+    if (!Object.keys(currencyRates).length || currencyBase !== from) {
+        fetchLiveRates();
+        return;
+    }
 
-  const rate = currentRates[to];
+    const rate = currencyRates[to];
 
-  if (!rate) {
-    setText("curr-result", "—");
-    return;
-  }
+    if (!rate || !Number.isFinite(rate)) {
+        $("curr-result").textContent = "--";
+        return;
+    }
 
-  const converted = amount * rate;
+    const result = amount * rate;
 
-  setText(
-    "curr-result",
-    `${converted.toLocaleString(undefined, {
-      maximumFractionDigits: 4
-    })} ${to}`
-  );
+    $("curr-result").textContent =
+        numberFormat(result, 2) + " " + to;
 
-  setText(
-    "curr-rate-info",
-    `1 ${from} = ${rate.toLocaleString(undefined, {
-      maximumFractionDigits: 6
-    })} ${to}`
-  );
+    $("curr-rate-info").textContent =
+        `1 ${from} = ${numberFormat(rate, 4)} ${to}`;
 }
 
 function swapCurrencies() {
-  const from = $("curr-from");
-  const to = $("curr-to");
+    const from = $("curr-from");
+    const to = $("curr-to");
 
-  if (!from || !to) return;
+    if (!from || !to) return;
 
-  const previousFrom = from.value;
+    const oldFrom = from.value;
 
-  from.value = to.value;
-  to.value = previousFrom;
+    from.value = to.value;
+    to.value = oldFrom;
 
-  currentRates = null;
+    currencyBase = "";
 
-  fetchLiveRates();
+    fetchLiveRates(true);
 }
 
-/* ==========================================
-   PRECIOUS METALS
-   ========================================== */
+/* -----------------------------
+   METAL PRICES
+----------------------------- */
 
-async function fetchMetalPrices() {
-  if (metalLoading) return;
+async function fetchMetalPrices(force = false) {
+    const status = $("metal-status");
 
-  metalLoading = true;
-
-  setText(
-    "metal-status",
-    currentLang === "km" ? "កំពុងទាញយកតម្លៃ..." : "Loading metal prices..."
-  );
-
-  try {
-    const [goldResponse, silverResponse, platinumResponse, currencyResponse] =
-      await Promise.all([
-        fetch(`${GOLD_API}XAU`, { cache: "no-store" }),
-        fetch(`${GOLD_API}XAG`, { cache: "no-store" }),
-        fetch(`${GOLD_API}XPT`, { cache: "no-store" }),
-        fetch(`${EXCHANGE_API}USD`, { cache: "no-store" })
-      ]);
-
-    if (
-      !goldResponse.ok ||
-      !silverResponse.ok ||
-      !platinumResponse.ok ||
-      !currencyResponse.ok
-    ) {
-      throw new Error("Metal price API unavailable");
+    if (status) {
+        status.textContent = currentLang === "km"
+            ? "កំពុងទាញយកតម្លៃលោហៈ..."
+            : "Loading metal prices...";
     }
 
-    const [gold, silver, platinum, currency] = await Promise.all([
-      goldResponse.json(),
-      silverResponse.json(),
-      platinumResponse.json(),
-      currencyResponse.json()
-    ]);
+    try {
+        const symbols = [
+            ["gold", "XAU"],
+            ["silver", "XAG"],
+            ["platinum", "XPT"]
+        ];
 
-    const usdToKhr = currency?.rates?.KHR;
+        const responses = await Promise.all(
+            symbols.map(async ([key, symbol]) => {
+                const response = await fetch(
+                    `https://api.gold-api.com/price/${symbol}`,
+                    { cache: force ? "no-store" : "default" }
+                );
 
-    if (!usdToKhr) {
-      throw new Error("KHR exchange rate unavailable");
+                if (!response.ok) throw new Error("Metal API error");
+
+                const data = await response.json();
+
+                return [key, Number(data.price)];
+            })
+        );
+
+        responses.forEach(([key, price]) => {
+            if (Number.isFinite(price) && price > 0) {
+                metalPrices[key] = price;
+            }
+        });
+
+        try {
+            const rateResponse = await fetch(
+                "https://open.er-api.com/v6/latest/USD"
+            );
+
+            const rateData = await rateResponse.json();
+
+            if (rateData.rates?.KHR) {
+                metalPrices.usdToKhr = rateData.rates.KHR;
+            }
+        } catch (error) {
+            console.warn("KHR rate unavailable", error);
+        }
+
+        renderMetalPrices();
+        calculateMetal();
+
+        if (status) {
+            status.textContent = currentLang === "km"
+                ? "តម្លៃបានធ្វើបច្ចុប្បន្នភាព • USD → KHR"
+                : "Prices updated • USD → KHR";
+        }
+    } catch (error) {
+        console.error(error);
+
+        if (status) {
+            status.textContent = currentLang === "km"
+                ? "មិនអាចទាញយកតម្លៃបានទេ សូមសាកល្បងម្ដងទៀត"
+                : "Unable to load prices. Please try again.";
+        }
     }
-
-    metalPrices.gold = getMetalPrice(gold) * usdToKhr;
-    metalPrices.silver = getMetalPrice(silver) * usdToKhr;
-    metalPrices.platinum = getMetalPrice(platinum) * usdToKhr;
-
-    updateMetalDisplay();
-
-    setText(
-      "metal-status",
-      currentLang === "km" ? "តម្លៃបានធ្វើបច្ចុប្បន្នភាព" : "Prices updated"
-    );
-  } catch (error) {
-    console.error("Metal API error:", error);
-
-    setText(
-      "metal-status",
-      currentLang === "km"
-        ? "មិនអាចទាញយកតម្លៃបច្ចុប្បន្នបានទេ"
-        : "Unable to load current prices"
-    );
-  } finally {
-    metalLoading = false;
-  }
 }
 
-function getMetalPrice(data) {
-  const price = Number(data?.price);
+function metalPricePerGram(type) {
+    const ounce = metalPrices[type] || 0;
 
-  if (!Number.isFinite(price) || price <= 0) {
-    throw new Error("Invalid metal price");
-  }
+    // One troy ounce = 31.1034768 grams
+    let price = ounce / 31.1034768;
 
-  return price;
+    if (type === "gold") price *= 1;
+    if (type === "silver") price *= 1;
+    if (type === "platinum") price *= 1;
+
+    return price * metalPrices.usdToKhr;
 }
 
-function updateMetalDisplay() {
-  setText("gold-price", formatKHR(metalPrices.gold));
-  setText("silver-price", formatKHR(metalPrices.silver));
-  setText("platinum-price", formatKHR(metalPrices.platinum));
-}
+function renderMetalPrices() {
+    const data = [
+        {
+            key: "gold",
+            prefix: "gold"
+        },
+        {
+            key: "silver",
+            prefix: "silver"
+        },
+        {
+            key: "platinum",
+            prefix: "plat"
+        }
+    ];
 
-function formatKHR(value) {
-  if (!Number.isFinite(value)) return "—";
+    data.forEach(item => {
+        const ounce = metalPrices[item.key];
 
-  return `${value.toLocaleString(undefined, {
-    maximumFractionDigits: 0
-  })} KHR`;
+        if (!ounce) return;
+
+        const pricePerGram = metalPricePerGram(item.key);
+
+        const ozElement = $(item.prefix + "-oz-price");
+        const tamlungElement = $(item.prefix + "-tamlung-price");
+        const chiElement = $(item.prefix + "-chi-price");
+
+        if (ozElement) {
+            ozElement.textContent =
+                "$" + numberFormat(ounce) + " / oz";
+        }
+
+        if (tamlungElement) {
+            tamlungElement.textContent =
+                "10 ជី / Tamlung: " +
+                numberFormat(pricePerGram * 37.5, 0) + " KHR";
+        }
+
+        if (chiElement) {
+            chiElement.textContent =
+                "1 ជី / Chi: " +
+                numberFormat(pricePerGram * 3.75, 0) + " KHR";
+        }
+    });
 }
 
 function calculateMetal() {
-  const type = $("metal-type")?.value || "gold";
-  const weight = Number($("metal-weight")?.value || 0);
-  const unit = Number($("metal-unit")?.value || 1);
+    const type = $("metal-type")?.value || "gold24";
+    const weight = Number($("metal-weight")?.value || 0);
+    const unit = Number($("metal-unit")?.value || 1);
 
-  const output = $("metal-calculation-result");
+    let priceType = type;
 
-  if (!output) return;
+    if (type === "gold24" || type === "gold18") {
+        priceType = "gold";
+    }
 
-  if (!Number.isFinite(weight) || weight <= 0) {
-    showMessage(
-      output,
-      currentLang === "km" ? "សូមបញ្ចូលទម្ងន់ត្រឹមត្រូវ" : "Enter a valid weight",
-      "error"
-    );
-    return;
-  }
+    const pricePerGram = metalPricePerGram(priceType);
 
-  const price = metalPrices[type];
+    let purity = 1;
 
-  if (!price) {
-    showMessage(
-      output,
-      currentLang === "km" ? "មិនទាន់មានទិន្នន័យតម្លៃទេ" : "Price data unavailable",
-      "error"
-    );
-    return;
-  }
+    if (type === "gold18") purity = 0.75;
 
-  // 1 chi = 3.75 grams
-  // 1 tamlung = 10 chi
-  // 1 hun = 0.1 chi
-  const grams = weight * unit * 3.75;
+    const total = pricePerGram * weight * unit * purity;
 
-  // Metal APIs return price per troy ounce.
-  const troyOunceInGrams = 31.1034768;
-
-  const estimate = (price / troyOunceInGrams) * grams;
-
-  showMessage(
-    output,
-    `${formatKHR(estimate)} (${grams.toFixed(3)} g)`,
-    "success"
-  );
+    $("metal-total").textContent = pricePerGram > 0
+        ? numberFormat(total, 0) + " KHR"
+        : "--";
 }
 
-/* ==========================================
+/* -----------------------------
    QR CODE GENERATOR
-   ========================================== */
+----------------------------- */
 
-function generateQRCode() {
-  const input = $("qr-input");
-  const output = $("qr-output");
+function switchQRMode(mode) {
+    const generateBox = $("qr-generate-box");
+    const scanBox = $("qr-scan-box");
 
-  if (!input || !output) return;
+    const generateButton = $("qr-mode-gen");
+    const scanButton = $("qr-mode-scan");
 
-  const value = input.value.trim();
+    if (mode === "generate") {
+        generateBox?.classList.remove("hidden");
+        scanBox?.classList.add("hidden");
 
-  if (!value) {
-    showMessage(
-      output,
-      currentLang === "km" ? "សូមបញ្ចូលអត្ថបទ ឬ URL" : "Enter text or URL",
-      "error"
-    );
-    return;
-  }
-
-  if (typeof QRCode === "undefined") {
-    showMessage(output, "QR library unavailable", "error");
-    return;
-  }
-
-  output.innerHTML = "";
-
-  new QRCode(output, {
-    text: value,
-    width: 220,
-    height: 220,
-    colorDark: "#000000",
-    colorLight: "#ffffff",
-    correctLevel: QRCode.CorrectLevel.H
-  });
-}
-
-function downloadQRCode() {
-  const output = $("qr-output");
-
-  if (!output) return;
-
-  const image = output.querySelector("img");
-  const canvas = output.querySelector("canvas");
-
-  let dataURL = null;
-
-  if (image?.src) {
-    dataURL = image.src;
-  } else if (canvas) {
-    dataURL = canvas.toDataURL("image/png");
-  }
-
-  if (!dataURL) {
-    alert(currentLang === "km" ? "សូមបង្កើត QR ជាមុនសិន" : "Generate a QR code first.");
-    return;
-  }
-
-  const link = document.createElement("a");
-
-  link.href = dataURL;
-  link.download = "aether-qr-code.png";
-
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-}
-
-/* ==========================================
-   QR SCANNER
-   ========================================== */
-
-async function startScanner() {
-  const reader = $("reader");
-
-  if (!reader) return;
-
-  if (typeof Html5Qrcode === "undefined") {
-    alert("QR scanner library unavailable.");
-    return;
-  }
-
-  if (scannerRunning) return;
-
-  try {
-    qrScanner = new Html5Qrcode("reader");
-
-    await qrScanner.start(
-      { facingMode: "environment" },
-      {
-        fps: 10,
-        qrbox: {
-          width: 240,
-          height: 240
-        }
-      },
-      (decodedText) => {
-        setText("qr-scan-result", decodedText);
+        generateButton?.classList.add("bg-white", "dark:bg-slate-800", "shadow-sm");
+        scanButton?.classList.remove("bg-white", "dark:bg-slate-800", "shadow-sm");
 
         stopScanner();
+    } else {
+        generateBox?.classList.add("hidden");
+        scanBox?.classList.remove("hidden");
 
-        if (/^https?:\/\//i.test(decodedText)) {
-          const open = confirm(
-            currentLang === "km"
-              ? "តើអ្នកចង់បើកតំណនេះទេ?"
-              : "Do you want to open this link?"
-          );
+        scanButton?.classList.add("bg-white", "dark:bg-slate-800", "shadow-sm");
+        generateButton?.classList.remove("bg-white", "dark:bg-slate-800", "shadow-sm");
+    }
+}
 
-          if (open) {
-            window.open(decodedText, "_blank", "noopener,noreferrer");
-          }
-        }
-      },
-      () => {}
-    );
+function generateQR() {
+    const input = $("qr-input");
+    const container = $("qrcode-container");
 
-    scannerRunning = true;
-  } catch (error) {
-    console.error("Scanner error:", error);
+    if (!input || !container || !window.QRCode) return;
 
-    alert(
-      currentLang === "km"
-        ? "មិនអាចបើកកាមេរ៉ាបានទេ។ សូមអនុញ្ញាត Camera Permission។"
-        : "Unable to access camera. Please allow camera permission."
-    );
+    const value = input.value.trim();
 
-    qrScanner = null;
-    scannerRunning = false;
-  }
+    container.innerHTML = "";
+
+    if (!value) return;
+
+    qrCodeInstance = new QRCode(container, {
+        text: value,
+        width: 200,
+        height: 200,
+        colorDark: "#111827",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.H
+    });
+}
+
+function downloadQR() {
+    const container = $("qrcode-container");
+
+    if (!container) return;
+
+    const canvas = container.querySelector("canvas");
+    const image = container.querySelector("img");
+
+    let url = "";
+
+    if (canvas) {
+        url = canvas.toDataURL("image/png");
+    } else if (image) {
+        url = image.src;
+    }
+
+    if (!url) {
+        showToast(currentLang === "km"
+            ? "សូមបង្កើត QR ជាមុនសិន"
+            : "Generate a QR code first");
+        return;
+    }
+
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "aether-qr-code.png";
+
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+}
+
+/* -----------------------------
+   QR SCANNER
+----------------------------- */
+
+async function startScanner() {
+    if (!window.Html5Qrcode) {
+        showToast("QR scanner library unavailable");
+        return;
+    }
+
+    if (!html5QrCode) {
+        html5QrCode = new Html5Qrcode("qr-reader");
+    }
+
+    try {
+        $("btn-start-scan")?.classList.add("hidden");
+
+        await html5QrCode.start(
+            { facingMode: "environment" },
+            {
+                fps: 10,
+                qrbox: {
+                    width: 230,
+                    height: 230
+                }
+            },
+            (decodedText) => {
+                $("qr-scanned-text").textContent = decodedText;
+                $("qr-scan-result")?.classList.remove("hidden");
+
+                showToast(currentLang === "km"
+                    ? "ស្កេន QR បានជោគជ័យ"
+                    : "QR scanned successfully");
+
+                stopScanner();
+            },
+            () => {}
+        );
+
+        $("btn-stop-scan")?.classList.remove("hidden");
+    } catch (error) {
+        console.error(error);
+
+        $("btn-start-scan")?.classList.remove("hidden");
+
+        showToast(currentLang === "km"
+            ? "មិនអាចបើកកាមេរ៉ាបានទេ សូមអនុញ្ញាត Camera"
+            : "Cannot access camera. Please allow camera permission.");
+    }
 }
 
 async function stopScanner() {
-  if (!qrScanner || !scannerRunning) return;
-
-  try {
-    await qrScanner.stop();
-    await qrScanner.clear();
-  } catch (error) {
-    console.warn("Scanner stop:", error);
-  }
-
-  qrScanner = null;
-  scannerRunning = false;
-}
-
-/* ==========================================
-   RANDOM PICKER
-   ========================================== */
-
-function startRandomPicker() {
-  const input = $("random-input");
-  const output = $("random-result");
-
-  if (!input || !output) return;
-
-  const choices = input.value
-    .split("\n")
-    .map((item) => item.trim())
-    .filter(Boolean);
-
-  if (choices.length < 2) {
-    showMessage(
-      output,
-      currentLang === "km"
-        ? "សូមបញ្ចូលជម្រើសយ៉ាងតិច ២"
-        : "Enter at least two choices",
-      "error"
-    );
-    return;
-  }
-
-  stopRandomPicker();
-
-  const resultText = output.querySelector("strong") || output;
-
-  randomTimer = setInterval(() => {
-    const randomIndex = Math.floor(Math.random() * choices.length);
-
-    if (resultText.tagName === "STRONG") {
-      resultText.textContent = choices[randomIndex];
-    } else {
-      output.textContent = choices[randomIndex];
+    if (!html5QrCode) {
+        $("btn-start-scan")?.classList.remove("hidden");
+        $("btn-stop-scan")?.classList.add("hidden");
+        return;
     }
-  }, 90);
-}
-
-function stopRandomPicker() {
-  if (randomTimer) {
-    clearInterval(randomTimer);
-    randomTimer = null;
-  }
-
-  const input = $("random-input");
-  const output = $("random-result");
-
-  if (!input || !output) return;
-
-  const choices = input.value
-    .split("\n")
-    .map((item) => item.trim())
-    .filter(Boolean);
-
-  if (choices.length === 0) return;
-
-  const selected = choices[
-    Math.floor(Math.random() * choices.length)
-  ];
-
-  const resultText = output.querySelector("strong");
-
-  if (resultText) {
-    resultText.textContent = selected;
-  } else {
-    output.textContent = selected;
-  }
-}
-
-/* ==========================================
-   ABOUT & CONTACT
-   ========================================== */
-
-function renderAbout() {
-  const container = $("about-content");
-
-  if (!container) return;
-
-  const isKhmer = currentLang === "km";
-
-  const contacts = [
-    {
-      name: "Facebook",
-      value: "AETHER",
-      url: "https://www.facebook.com/samnanghunreal/",
-      icon: "f"
-    },
-    {
-      name: "Telegram",
-      value: "@hunsamnang",
-      url: "https://t.me/hunsamnang",
-      icon: "➤"
-    },
-    {
-      name: "WhatsApp",
-      value: "Contact Us",
-      url: "https://wa.me/qr/H35HQISESRRLB1",
-      icon: "✆"
-    }
-  ];
-
-  container.innerHTML = `
-    <div class="panel">
-      <h2 class="panel-title">AETHER LIVE UTILITY</h2>
-
-      <p class="panel-description">
-        ${
-          isKhmer
-            ? "កម្មវិធីឧបករណ៍ប្រើប្រាស់ឆ្លាតវៃ ដែលបង្កើតឡើងដើម្បីជួយសម្រួលដល់ការងារប្រចាំថ្ងៃ។"
-            : "A smart utility application designed to make everyday tasks easier."
-        }
-      </p>
-
-      <div class="status-badge">
-        ● ${isKhmer ? "ឥតគិតថ្លៃ ១០០%" : "100% FREE"}
-      </div>
-
-      <div class="divider"></div>
-
-      <h3>${isKhmer ? "ទំនាក់ទំនង" : "Contact Us"}</h3>
-
-      <div class="about-grid">
-        ${contacts.map((contact) => `
-          <a
-            class="contact-link"
-            href="${contact.url}"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <span class="contact-icon">${contact.icon}</span>
-
-            <span>
-              <strong>${contact.name}</strong><br>
-              <small class="muted">${contact.value}</small>
-            </span>
-          </a>
-        `).join("")}
-      </div>
-    </div>
-  `;
-}
-
-/* ==========================================
-   SHARED HELPERS
-   ========================================== */
-
-function setText(id, value) {
-  const element = $(id);
-
-  if (element) {
-    element.textContent = value ?? "";
-  }
-}
-
-function showMessage(element, message, type = "info") {
-  if (typeof element === "string") {
-    element = $(element);
-  }
-
-  if (!element) return;
-
-  element.textContent = message;
-
-  element.classList.remove(
-    "text-red-500",
-    "text-green-500",
-    "text-blue-500"
-  );
-
-  if (type === "error") {
-    element.style.color = "#ef4444";
-  } else if (type === "success") {
-    element.style.color = "#22c55e";
-  } else {
-    element.style.color = "var(--text)";
-  }
-}
-
-async function copyText(value) {
-  try {
-    await navigator.clipboard.writeText(value);
-
-    alert(
-      currentLang === "km"
-        ? "បានចម្លងរួចរាល់!"
-        : "Copied successfully!"
-    );
-  } catch {
-    const textarea = document.createElement("textarea");
-
-    textarea.value = value;
-    textarea.style.position = "fixed";
-    textarea.style.opacity = "0";
-
-    document.body.appendChild(textarea);
-
-    textarea.select();
 
     try {
-      document.execCommand("copy");
-
-      alert(
-        currentLang === "km"
-          ? "បានចម្លងរួចរាល់!"
-          : "Copied successfully!"
-      );
-    } catch {
-      alert("Copy failed.");
+        if (html5QrCode.isScanning) {
+            await html5QrCode.stop();
+        }
+    } catch (error) {
+        console.warn("Scanner stop:", error);
     }
 
-    textarea.remove();
-  }
+    $("btn-start-scan")?.classList.remove("hidden");
+    $("btn-stop-scan")?.classList.add("hidden");
 }
 
-/* ==========================================
+/* -----------------------------
+   RANDOM PICKER
+----------------------------- */
+
+function getRandomItems() {
+    const text = $("random-list")?.value || "";
+
+    return text
+        .split(/\r?\n/)
+        .map(item => item.trim())
+        .filter(Boolean);
+}
+
+function updateRandomCount() {
+    const items = getRandomItems();
+    const count = $("random-count");
+
+    if (count) {
+        count.textContent = currentLang === "km"
+            ? `សរុប៖ ${items.length} ជម្រើស`
+            : `Total: ${items.length} choices`;
+    }
+}
+
+function pickRandom() {
+    const items = getRandomItems();
+
+    if (!items.length) {
+        showToast(currentLang === "km"
+            ? "សូមបញ្ចូលឈ្មោះ ឬជម្រើសជាមុនសិន"
+            : "Please enter some choices first");
+        return;
+    }
+
+    const winnerElement = $("random-winner");
+    const icon = $("random-wheel-icon");
+
+    if (!winnerElement) return;
+
+    winnerElement.textContent =
+        currentLang === "km" ? "កំពុងជ្រើសរើស..." : "Picking...";
+
+    icon?.classList.add("animate-spin");
+
+    let counter = 0;
+
+    const interval = setInterval(() => {
+        const randomItem = items[
+            Math.floor(Math.random() * items.length)
+        ];
+
+        winnerElement.textContent = randomItem;
+        counter++;
+
+        if (counter >= 15) {
+            clearInterval(interval);
+
+            const winner = items[
+                Math.floor(Math.random() * items.length)
+            ];
+
+            winnerElement.textContent = winner;
+
+            icon?.classList.remove("animate-spin");
+
+            showToast(currentLang === "km"
+                ? "បានជ្រើសរើសរួចរាល់!"
+                : "Winner selected!");
+        }
+    }, 100);
+}
+
+/* -----------------------------
+   COPY TEXT
+----------------------------- */
+
+async function copyText(text) {
+    if (!text) return;
+
+    try {
+        await navigator.clipboard.writeText(String(text));
+
+        showToast(currentLang === "km"
+            ? "បានចម្លងរួចរាល់!"
+            : "Copied successfully!");
+    } catch (error) {
+        const textarea = document.createElement("textarea");
+
+        textarea.value = String(text);
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+
+        document.body.appendChild(textarea);
+        textarea.select();
+
+        try {
+            document.execCommand("copy");
+
+            showToast(currentLang === "km"
+                ? "បានចម្លងរួចរាល់!"
+                : "Copied successfully!");
+        } catch {
+            showToast("Copy failed");
+        }
+
+        textarea.remove();
+    }
+}
+
+/* -----------------------------
+   ABOUT PAGE
+----------------------------- */
+
+function renderAbout() {
+    const description = $("about-description");
+
+    if (!description) return;
+
+    if (currentLang === "km") {
+        description.innerHTML = `
+            <p class="font-bold mb-2">AETHER LIVE UTILITY</p>
+            <p class="mb-2">
+                ជាប្រអប់ឧបករណ៍ Web App ឥតគិតថ្លៃ
+                ដែលផ្តល់មុខងារមានប្រយោជន៍ជាច្រើន។
+            </p>
+            <p class="mb-2">
+                មុខងារ៖ ពិនិត្យ Link វីដេអូ,
+                បង្កើតអក្សរស្អាត, តារានិករ,
+                គណនាអាយុ, ប្តូរប្រាក់,
+                ហាងឆេងលោហៈ, QR Code និង Random Picker។
+            </p>
+            <p class="mb-2">
+                កម្មវិធីនេះមិនគិតថ្លៃសេវាប្រើប្រាស់ទេ។
+            </p>
+            <p class="font-semibold">ទំនាក់ទំនង Admin</p>
+        `;
+    } else {
+        description.innerHTML = `
+            <p class="font-bold mb-2">AETHER LIVE UTILITY</p>
+            <p class="mb-2">
+                A free web-based toolbox with useful everyday utilities.
+            </p>
+            <p class="mb-2">
+                Tools include Video Link Checker, Fancy Text,
+                Zodiac, Age Calculator, Currency Converter,
+                Metal Prices, QR Code and Random Picker.
+            </p>
+            <p class="mb-2">
+                All tools are free to use.
+            </p>
+            <p class="font-semibold">Contact Administrator</p>
+        `;
+    }
+}
+
+/* -----------------------------
+   LIVE CLOCK
+----------------------------- */
+
+function updateLiveClock() {
+    const clock = $("live-clock");
+    if (!clock) return;
+
+    const now = new Date();
+
+    clock.textContent =
+        "LIVE • " +
+        now.toLocaleTimeString(
+            currentLang === "km" ? "km-KH" : "en-US",
+            {
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit"
+            }
+        );
+}
+
+/* -----------------------------
    INITIALIZATION
-   ========================================== */
+----------------------------- */
 
 function initializeApp() {
-  initializeTheme();
-  translatePage();
+    applyTheme();
+    applyLanguage();
 
-  renderZodiacGrid();
-  renderAbout();
+    renderZodiacGrid();
+    showZodiac(0);
 
-  // Set default currency values when fields exist.
-  if ($("curr-from") && !$("curr-from").value) {
-    $("curr-from").value = "USD";
-  }
+    renderAbout();
+    updateRandomCount();
+    updateLiveClock();
 
-  if ($("curr-to") && !$("curr-to").value) {
-    $("curr-to").value = "KHR";
-  }
+    generateFancyText();
+    generateQR();
 
-  // Currency auto refresh.
-  if ($("curr-from")) {
-    $("curr-from").addEventListener("change", () => {
-      currentRates = null;
-      fetchLiveRates();
-    });
-  }
+    updateCurrencyFlags();
 
-  if ($("curr-to")) {
-    $("curr-to").addEventListener("change", convertCurrency);
-  }
+    // Start with a home screen
+    goHome();
 
-  if ($("curr-amount")) {
-    $("curr-amount").addEventListener("input", convertCurrency);
-  }
+    // Refresh live data when tools are opened
+    refreshIcons();
 
-  // Load live data.
-  if ($("curr-from")) {
+    // Load initial exchange rate
     fetchLiveRates();
-  }
 
-  if ($("metal-status")) {
-    fetchMetalPrices();
-  }
-
-  // Refresh market data periodically.
-  setInterval(() => {
-    if (document.visibilityState === "visible") {
-      if ($("curr-from")) {
-        currentRates = null;
-        fetchLiveRates();
-      }
-
-      if ($("metal-status")) {
-        fetchMetalPrices();
-      }
-    }
-  }, 15 * 60 * 1000);
-
-  // Show home page by default.
-  const home = $("home-menu");
-
-  if (home) {
-    openTool("home-menu");
-  }
-
-  console.log("AETHER LIVE UTILITY initialized successfully.");
+    // Clock update
+    setInterval(updateLiveClock, 1000);
 }
+
+/* -----------------------------
+   EXPOSE FUNCTIONS
+   For HTML inline onclick handlers
+----------------------------- */
+
+window.toggleLanguage = toggleLanguage;
+window.toggleTheme = toggleTheme;
+
+window.openTool = openTool;
+window.goHome = goHome;
+
+window.processVideoLink = processVideoLink;
+window.simulateDownload = simulateDownload;
+
+window.generateFancyText = generateFancyText;
+
+window.calculateAgeAndZodiac = calculateAgeAndZodiac;
+
+window.convertCurrency = convertCurrency;
+window.swapCurrencies = swapCurrencies;
+window.fetchLiveRates = fetchLiveRates;
+
+window.fetchMetalPrices = fetchMetalPrices;
+window.calculateMetal = calculateMetal;
+
+window.switchQRMode = switchQRMode;
+window.generateQR = generateQR;
+window.downloadQR = downloadQR;
+window.startScanner = startScanner;
+window.stopScanner = stopScanner;
+
+window.updateRandomCount = updateRandomCount;
+window.pickRandom = pickRandom;
+
+window.copyText = copyText;
+
+/* -----------------------------
+   START APP
+----------------------------- */
 
 document.addEventListener("DOMContentLoaded", initializeApp);
